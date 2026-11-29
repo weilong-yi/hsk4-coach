@@ -525,7 +525,7 @@ def conversation_journey(page, db_path):
     fail = []
     page.goto(URL + "#/talk")
     expect(page.locator(".scenario").first).to_be_visible()
-    shot(page, "30-talk-picker")
+    shot(page, "40-talk-picker")
     page.locator(".scenario", has_text="Your weekend").click()
     tutor = page.locator(".bubble.tutor")
     expect(tutor).to_have_count(1, timeout=60000)
@@ -537,7 +537,7 @@ def conversation_journey(page, db_path):
     expect(page.locator(".big-record")).to_be_enabled(timeout=30000)
     page.keyboard.press("Space")
     expect(page.locator(".live")).to_contain_text("跟朋友去公园了", timeout=10000)
-    shot(page, "31-talk-recording")
+    shot(page, "41-talk-recording")
     page.keyboard.press("Space")
     expect(tutor).to_have_count(2, timeout=90000)
     expect(page.locator(".bubble.me").first).to_contain_text("我上个周末跟朋友去公园了")
@@ -545,7 +545,7 @@ def conversation_journey(page, db_path):
     if not released:
         fail.append("mic still live after sending a turn")
     page.keyboard.press("t")
-    shot(page, "32-talk-reply")
+    shot(page, "42-talk-reply")
     # Hands-free: the mic opens after the tutor speaks and sends after a pause, with no key press.
     page.reload()
     expect(tutor).to_have_count(2, timeout=30000)  # the same conversation, rebuilt from the event log
@@ -554,10 +554,10 @@ def conversation_journey(page, db_path):
     page.keyboard.press("r")  # replay the last reply; hands-free opens the mic when it ends
     expect(tutor).to_have_count(3, timeout=120000)
     page.get_by_label("Hands-free").uncheck()
-    shot(page, "33-talk-handsfree", full=True)
+    shot(page, "43-talk-handsfree", full=True)
     page.get_by_role("button", name="Finish").click()
     expect(page.get_by_role("heading", name="Conversation complete")).to_be_visible(timeout=30000)
-    shot(page, "34-talk-summary", full=True)
+    shot(page, "44-talk-summary", full=True)
     if page.get_by_role("button", name="Add to my cards").count():
         page.get_by_role("button", name="Add to my cards").click()
         expect(page.get_by_role("button", name=re.compile("Added|Nothing new"))).to_be_visible()

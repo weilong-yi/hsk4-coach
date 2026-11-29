@@ -26,7 +26,7 @@ Preconditions:
 
 Steps:
 
-- **e2e.** `.venv/bin/python app/e2e.py` runs `conversation_journey`: press-to-talk turn, reload, hands-free turn, Finish, Add to my cards. Screenshots are `30-`…`34-talk-*`.
+- **e2e.** `.venv/bin/python app/e2e.py` runs `conversation_journey`: press-to-talk turn, reload, hands-free turn, Finish, Add to my cards. Screenshots are `40-`…`44-talk-*`.
 - **API.** `POST /api/converse/start {scenario}`, then `POST /api/converse/turn {session_id, scenario, transcript, wav_b64}`, then `POST /api/converse/summary {session_id}`.
 - **Proof.** `converse` events `open, turn-1, …` for the session; each turn has a WAV on disk, a reply, and `check.unknown_rate`. Momentum's speak count goes up by the number of turns with a WAV.
 
