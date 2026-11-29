@@ -46,7 +46,7 @@ const ratePct = rate => Math.max(-50, Math.min(50, Math.round((rate - 1) * 100))
 
 export async function speak(text, opts = {}) {
   try {
-    return await playUrl(`/tts?text=${encodeURIComponent(text)}&rate=${ratePct(opts.rate ?? 0.9)}`, 1, 'server-tts', 8000);
+    return await playUrl(`/tts?text=${encodeURIComponent(text)}&rate=${ratePct(opts.rate ?? 0.9)}`, 1, 'server-tts', 8000, opts.onStart);
   } catch {
     return speakBrowser(text, opts);
   }
@@ -77,7 +77,7 @@ export function playNative(id, rate = 1) {
   return playUrl(`/audio/${id}`, rate, `tatoeba:${id}`, 5000).then(r => ({ via: 'native', voice: r.voice }));
 }
 
-function playUrl(url, rate, label, waitMs) {
+function playUrl(url, rate, label, waitMs, onStart) {
   return new Promise((resolve, reject) => {
     stopAudio();
     const a = new Audio(url);
@@ -90,7 +90,7 @@ function playUrl(url, rate, label, waitMs) {
       reject(new Error(`audio unavailable: ${url}`));
     };
     const timer = setTimeout(fail, waitMs);
-    a.onplaying = () => { clearTimeout(timer); source = label; };
+    a.onplaying = () => { clearTimeout(timer); source = label; if (onStart) { onStart(); onStart = null; } };
     a.onended = () => resolve({ via: label === 'server-tts' ? 'tts' : 'native', voice: label });
     a.onerror = fail;
     a.play().catch(fail);

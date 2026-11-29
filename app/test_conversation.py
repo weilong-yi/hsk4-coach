@@ -63,7 +63,6 @@ def wav_b64(seconds=1.0):
 
 def test_conversation_log_history_and_ring():
     tutor.BACKENDS["fake"] = fake_backend(["你好！你周末做什么了？", "跟谁去的？", "不会用到"])
-    conversation.tts.synth = lambda *a, **k: None  # no network in tests
     with tempfile.TemporaryDirectory() as d:
         con = db.connect(Path(d) / "t.db")
         cfg = {"conversation": {"backend": "fake", "checked": False}, "tts_voice": "x"}  # an empty DB knows no words

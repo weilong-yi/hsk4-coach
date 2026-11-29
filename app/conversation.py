@@ -7,7 +7,7 @@ Turns with a WAV fill the speak ring (app/momentum.py).
 """
 import base64, io, time, wave
 
-from . import db, study, tts, tutor
+from . import db, study, tutor
 from .corpus import han
 
 PREFIX = "C"
@@ -49,9 +49,9 @@ def reply(cfg, v, scenario, hist, key=None):
     for b in order:
         try:
             out = tutor.turn(b, v, scenario, hist, checked=conv.get("checked", True), key=key)
-            t0 = time.perf_counter()
-            tts.synth(out["reply"], cfg["tts_voice"], study.TTS_RATE["sentence"])  # cache it so the reply plays at once
-            return {**out, "backend": b, "tts_ms": round((time.perf_counter() - t0) * 1000), "fallback_errors": errors}
+            # No synthesis here: the page asks /tts at once and that streams, so sound starts ~0.5 s later
+            # instead of after the whole clip (~1 s).
+            return {**out, "backend": b, "fallback_errors": errors}
         except Exception as e:
             errors.append(f"{b}: {type(e).__name__}: {e}")
     raise RuntimeError("no tutor backend answered: " + "; ".join(errors))
@@ -97,8 +97,7 @@ def turn(con, c, cfg, rec_dir, p):
         result.update(reply(cfg, vocab(con, c), scenario, history(evs) + [{"role": "user", "content": transcript}], session_id))
     with con:
         db.log_event(con, session_id, "converse", f"turn-{n}", result, p.get("ms"))
-    return public({"item": f"turn-{n}", "result": result}) | {"backend": result.get("backend"), "ms": result.get("ms"),
-                                                             "tts_ms": result.get("tts_ms")}
+    return public({"item": f"turn-{n}", "result": result}) | {"backend": result.get("backend"), "ms": result.get("ms")}
 
 
 def summary(con, c, session_id):

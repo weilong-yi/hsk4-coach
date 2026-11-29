@@ -4,7 +4,7 @@ The default voice is zh-CN-YunxiNeural: in tools/exp_erhua it was the only sourc
 (玩儿, 一点儿, 好玩儿, 聊天儿; F3 drop 700-1,190 Hz vs 68-212 Hz for macOS Tingting). Synthesising on the server means
 the audio the learner hears is the audio that was measured.
 """
-import asyncio, hashlib, re, threading
+import asyncio, hashlib, queue, re, threading
 from pathlib import Path
 
 import edge_tts
@@ -46,6 +46,43 @@ def synth(text, voice, rate=0):
                 raise OSError("TTS returned no audio")
             tmp.replace(path)
     return path
+
+
+def stream(text, voice, rate=0):
+    """Yield mp3 bytes as the voice service sends them, and cache the clip once it is complete.
+    A cached clip is read from disk. Playback can start on the first chunk (~0.5 s) instead of the whole clip (~1 s)."""
+    path = cached_path(text, voice, rate)
+    if path.exists():
+        yield path.read_bytes()
+        return
+    chunks, q = [], queue.Queue()
+
+    def run():
+        async def go():
+            async for ch in edge_tts.Communicate(text, voice, rate=f"{rate:+d}%").stream():
+                if ch["type"] == "audio":
+                    q.put(ch["data"])
+        try:
+            asyncio.run(go())
+            q.put(None)
+        except Exception as e:
+            q.put(e)
+
+    threading.Thread(target=run, daemon=True).start()
+    while True:
+        item = q.get(timeout=30)
+        if item is None:
+            break
+        if isinstance(item, Exception):
+            raise item
+        chunks.append(item)
+        yield item
+    if not chunks:
+        raise OSError("TTS returned no audio")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".{threading.get_ident()}.part")
+    tmp.write_bytes(b"".join(chunks))
+    tmp.replace(path)
 
 
 def prefetch(texts, voice, rate=0):

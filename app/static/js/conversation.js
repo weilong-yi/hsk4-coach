@@ -7,7 +7,10 @@ import { speak, stopAudio } from './audio.js';
 import { Attempt, errorMessage, blobToBase64 } from './speech.js';
 import { h, kbd, toast, pct } from './ui.js';
 
-const PAUSE_MS = 1600;   // hands-free: send after this long with no new words
+const PAUSE_MS = 1600;   // hands-free: send after this long with no new words while Chrome is still guessing (interim)
+const FINAL_PAUSE_MS = 700;  // ...or this long once Chrome has finalized everything heard (end of utterance)
+const FINALIZE_MS = 500;  // after Send, wait at most this long for the recognizer; its interim words are kept anyway
+window.__talkTimings = [];  // per turn: send -> reply text -> first sound (ms), read by app/e2e.py
 const MAX_TURN_MS = 30000;
 const setting = (k, d) => (localStorage.getItem(`talk.${k}`) ?? d) === 'true';
 const save = (k, v) => localStorage.setItem(`talk.${k}`, String(v));
@@ -40,6 +43,7 @@ export async function talkScreen(root, scope) {
   const status = h('p', { class: 'muted status' });
   const live = h('div', { class: 'live' });
   const recBtn = h('button', { class: 'record big-record', onclick: () => toggle() });
+  let pending = null;  // timings of the turn waiting for its reply to start playing
   let state = 'loading', attempt = null, convo = null, auto = setting('auto', false), lastUpdate = 0, lastReply = null;
   const tutorTurns = [];
 
@@ -83,7 +87,7 @@ export async function talkScreen(root, scope) {
   async function play(text) {
     stopAudio();
     set('speaking');
-    await speak(text, { rate: 0.9 });
+    await speak(text, { rate: 0.9, onStart: () => { if (pending) { pending.sound_ms = Math.round(performance.now() - pending.t0); window.__talkTimings.push(pending); pending = null; } } });
     if (scope.closed || state !== 'speaking') return;
     set('ready');
     if (auto) start();
@@ -116,7 +120,8 @@ export async function talkScreen(root, scope) {
     const watch = setInterval(() => {
       if (attempt !== a || state !== 'recording') return clearInterval(watch);
       const idle = performance.now() - lastUpdate, total = performance.now() - a.tStart;
-      if (total > MAX_TURN_MS || auto && a.transcript && idle > PAUSE_MS) { clearInterval(watch); send(); }
+      const pause = a.transcript && !a.interim ? FINAL_PAUSE_MS : PAUSE_MS;
+      if (total > MAX_TURN_MS || auto && a.transcript && idle > pause) { clearInterval(watch); send(); }
     }, 200);
     scope.defer(() => clearInterval(watch));
   }
@@ -124,7 +129,8 @@ export async function talkScreen(root, scope) {
   async function send() {
     const a = attempt;
     set('thinking');
-    const r = await a.stop();
+    const tSend = performance.now();
+    const r = await a.stop(FINALIZE_MS);
     live.replaceChildren();
     const t0 = performance.now();
     let t;
@@ -140,7 +146,7 @@ export async function talkScreen(root, scope) {
     if (scope.closed) return;
     append(t);
     if (!t.reply) return set('ready');
-    console.debug('tutor', t.backend, t.ms, 'ms, tts', t.tts_ms, 'ms, round trip', Math.round(performance.now() - t0));
+    pending = { t0: tSend, finalize_ms: Math.round(t0 - tSend), reply_ms: Math.round(performance.now() - tSend), tutor_ms: t.ms, backend: t.backend };
     play(t.reply);
   }
 

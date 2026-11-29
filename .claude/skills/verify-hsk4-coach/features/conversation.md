@@ -34,4 +34,4 @@ Steps:
 
 - The recognizer in headless Chrome is the scripted stand-in (`FAKE_RECOGNITION`). Real-mic recognition, and how the tutor handles real misrecognitions, is verified only by the learner speaking.
 - Tutor replies are model output, so assert on structure (counts, fields, WAVs), never on exact text.
-- `tts_ms` is the server synthesising the reply before answering, so the reply plays at once. It is about 1–1.5 s on a fresh sentence.
+- The server answers as soon as the tutor's text is ready, and `/tts` streams the voice (`tts.stream`). `tools/exp_tutor/latency.py` measures Send → first sound in the real page; the page records stages in `window.__talkTimings`.

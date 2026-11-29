@@ -283,6 +283,20 @@ def make_handler(app):
             self.end_headers()
             self.wfile.write(body)
 
+        def send_stream(self, first, rest, ctype):
+            """Stream a body of unknown length: no Content-Length, the connection closes at the end (HTTP/1.0)."""
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                self.wfile.write(first)
+                for chunk in rest:
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the page stopped this audio; nothing to send it
+
         def send_json(self, code, obj):
             self.send(code, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
@@ -316,7 +330,9 @@ def make_handler(app):
                 q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 try:
                     text, rate = tts.parse(q.get("text", [""])[0], q.get("rate", ["0"])[0])
-                    return self.send(200, tts.synth(text, app.cfg["tts_voice"], rate).read_bytes(), "audio/mpeg")
+                    chunks = tts.stream(text, app.cfg["tts_voice"], rate)
+                    first = next(chunks)  # fail before headers are sent, so errors still become a 502
+                    return self.send_stream(first, chunks, "audio/mpeg")
                 except ValueError as e:
                     return self.send_json(400, {"error": str(e)})
                 except Exception as e:

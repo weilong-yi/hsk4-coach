@@ -99,3 +99,19 @@ The session made Gemini more coherent: Hydrogen went from 82 to 92. Codex still 
 ## Change: Codex removed (2026-11-28)
 
 The learner's ChatGPT plan ends on 9 December 2026, so Codex is no longer a tutor option. The tutor is now Gemini 4 Hydrogen in a live `agy` session, the second-best in round 3 (92/120, median 2.9 s), with local Qwen as the offline fallback. The Codex results above are kept as the record of how the options compared.
+
+## Latency: Send to the tutor's voice (2026-11-28)
+
+`tools/exp_tutor/latency.py` drives the real page in headless Chrome: 10 press-to-talk turns in the restaurant scenario, with Gemini 4 Hydrogen in a session. It measures the time from pressing Send to the reply's first sound. The scripted recognizer takes an assumed 800 ms to finalize, because real Chrome's delay can't be measured headless.
+
+| Code | Run 1 median | Run 2 median | 90th pct (run 1 / run 2) |
+|---|---|---|---|
+| Before | 5.02 s | 5.69 s | 5.85 / 7.31 s |
+| After | 3.97 s | 4.64 s | 5.14 / 5.06 s |
+
+The new code is about 1 s faster per turn. The changes:
+- **Recognizer wait.** After Send, the page waits at most 0.5 s for Chrome's recognizer, down from 1.5 s, then uses the words it has already heard.
+- **Streamed voice.** The server answers as soon as the tutor's text is ready. `/tts` streams Yunxi's audio as it arrives and caches the clip when complete, instead of the server synthesising the whole clip before replying.
+- **Hands-free.** It sends after 0.7 s of silence once Chrome has finalized the words, and still waits 1.6 s while Chrome is mid-guess. That saves about 0.9 s per hands-free turn on top of the table above.
+
+Where the remaining time goes, per turn: 0.5 s finalize, 2.0–4.3 s for Gemini to write the reply, and 1.0–1.3 s until the first sound plays (the voice service's first chunk plus Chrome buffering).

@@ -119,10 +119,11 @@ export class Attempt {
     return { blob: wav(resample(this.chunks, rate)), transcript: this.final, error: this.error, recMs };
   }
 
-  async stop() {
+  // maxWait: how long to let the recognizer finalize; take() keeps the interim words either way.
+  async stop(maxWait = 1500) {
     if (this.rec) {
       this.rec.stop();
-      await Promise.race([this.ended, new Promise(r => setTimeout(r, 1500))]);
+      await Promise.race([this.ended, new Promise(r => setTimeout(r, maxWait))]);
     }
     return this.take();
   }
