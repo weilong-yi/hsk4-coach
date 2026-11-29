@@ -36,6 +36,17 @@ def test_real_syllable_er_keeps_er2():
         assert "er2" in syl and R not in syl, (word, syl)
     assert beijing_syllables("我有一个儿子")[-2:] == ["er2", "zi5"]
     assert beijing_syllables("儿") == ["er2"]  # nothing before it to attach to
+    for word in ("孤儿", "胎儿", "酷儿"):  # real 儿 words beyond the original four
+        assert beijing_syllables(word)[-1] == "er2", word
+    assert beijing_syllables("婴幼儿")[-1] == "er2" and beijing_syllables("幼儿园")[1] == "er2"
+    assert beijing_syllables("小儿子")[1] == "er2" and beijing_syllables("托儿所")[1] == "er2"
+
+
+def test_erhua_anywhere_in_a_word_or_split_off():
+    assert beijing_syllables("今儿个") == ["jin1", R, "ge4"]  # 儿 inside a word, not at its end
+    assert beijing_syllables("门铃儿响了")[2] == R  # jieba splits off 儿响; that 儿 still belongs to 铃
+    assert beijing_syllables("照了很多照片儿")[-1] == R  # jieba splits off a lone 儿
+    assert match("今儿个很冷", "今个很冷")["score"] == 1.0  # a dropped erhua 儿 inside a word is forgiven too
 
 
 def test_one_token_per_character():

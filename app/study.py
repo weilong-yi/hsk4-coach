@@ -204,23 +204,31 @@ def shadow_items(con, c, cfg, session_id, rng):
 
 ERHUA_PLACE = {"这里": "这儿", "那里": "那儿", "哪里": "哪儿"}  # Beijing speech says 这儿 where the text has 这里
 R = "r"  # an erhua 儿 suffix: part of the previous syllable, never a syllable of its own
+# Words where 儿 is a syllable of its own (er2). Every other 儿 after the first character of the text is erhua.
+REAL_ER = ("儿子", "儿童", "儿女", "儿科", "儿歌", "儿时", "儿媳", "女儿", "幼儿", "婴儿", "健儿", "孤儿", "胎儿",
+           "患儿", "宠儿", "酷儿", "托儿所", "新生儿")
+
+
+def real_er(word, k):
+    """Whether the 儿 at word[k] sits inside one of the REAL_ER words."""
+    return any(k >= r.index("儿") and word.startswith(r, k - r.index("儿")) for r in REAL_ER)
 
 
 def beijing_syllables(chars):
     """One token per character: toned pinyin, except an erhua 儿 becomes R and 这里/那里/哪里's 里 becomes R.
 
-    Words where 儿 is a real syllable (儿子, 女儿, 儿童) keep er2. So 哪里 and 哪儿 align as na3 R, and an
-    extra 儿 a Beijing speaker adds (一点 -> 一点儿) is an extra R in the transcript that the alignment skips.
+    A 儿 is er2 only inside a REAL_ER word (儿子, 女儿, 孤儿, 幼儿园) or as the first character of the text; any
+    other 儿 is erhua, wherever jieba puts it: 一点儿, 今儿个, 照片 儿, 门铃 儿响. So 哪里 and 哪儿 align as
+    na3 R, and an extra 儿 a Beijing speaker adds (一点 -> 一点儿) is an extra R in the transcript that the
+    alignment skips.
     """
     out = []
     for w in jieba.lcut(chars):
         syl = lazy_pinyin(w, style=Style.TONE3, neutral_tone_with_five=True)
         if w in ERHUA_PLACE:
             syl[-1] = R
-        elif len(w) > 1 and w.endswith("儿") and w not in ("女儿", "幼儿", "婴儿", "健儿"):
-            syl[-1] = R
-        elif w == "儿" and out:
-            syl = [R]
+        elif len(syl) == len(w):
+            syl = [R if ch == "儿" and (k or out) and not real_er(w, k) else s for k, (ch, s) in enumerate(zip(w, syl))]
         out += syl
     return out
 
