@@ -38,7 +38,7 @@ def run(backend, checked, vocab):
         for line in [None, *lines]:
             if line:
                 history.append({"role": "user", "content": line})
-            t = tutor.turn(backend, vocab, scenario, history, checked)
+            t = tutor.turn(backend, vocab, scenario, history, checked, key=f"{backend}-{scenario}-{checked}")
             history.append({"role": "assistant", "content": t["reply"]})
             rows.append({"scenario": scenario, "learner": line, **t})
             print(f"  {backend:6} {'chk' if checked else 'raw'} {t['ms']:6}ms r{t['rewrites']} {t['check']['unknown_rate']:.2f} {t['reply']}", flush=True)
@@ -77,6 +77,7 @@ def main():
             (out / f"{key}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
             results[key] = summary(rows)
             print(key, results[key], flush=True)
+    tutor.AGY_POOL.close_all()
     (out / "summary.json").write_text(json.dumps(results, indent=1))
 
 

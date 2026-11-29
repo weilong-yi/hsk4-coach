@@ -64,3 +64,34 @@ All three judges put Codex first, including Gemini judging its own transcripts. 
 **Fixes from this round:**
 - `parse_reply` unwraps nested JSON and strips braces, so formatting is never read aloud.
 - A new prompt rule says "react first; never ask the same question twice". It fixed Codex asking "您想喝什么茶？" four times. In a re-run with the rule (`round2/after-fix/`), it asked once. Median latency was 3.86 s, with 2.6% unknown words.
+
+## Round 3: faster Gemini with a live session (2026-11-28)
+
+A one-shot `agy -p` costs about 3 s of startup on every call, and `--json-schema` added a second model turn: 19,000 tokens instead of 10,000. Antigravity's `--input-format stream-json` keeps one process open and remembers the conversation, so `app/tutor.py` now keeps one `agy` session per conversation (`AgyPool`):
+- Each turn sends only the learner's new line.
+- The reply's JSON is parsed from the text, without `--json-schema`.
+- Gemini reuses its cached context.
+- A session idle for 10 minutes is closed, with at most 4 open.
+- A session that died is restarted with the whole transcript.
+
+Same 22-turn test, with the check on (`exp_tutor/round3/`):
+
+| Condition | Median | 90th pct | Unknown words | Off HSK 1-4 | In range | Rewrites |
+|---|---|---|---|---|---|---|
+| Gemini 3.8 Flash, session | 2.64 s | 7.44 s | 2.5% | 0 | 100% | 5 |
+| Gemini 4 Hydrogen, session | 2.94 s | 3.89 s | 0.5% | 0 | 100% | 0 |
+| Codex (round 2, after the fix) | 3.86 s | 6.73 s | 2.6% | 0 | 100% | 4 |
+
+The opening line costs about 4–5 s while the session starts.
+
+**Quality, blind, three judges** (`round3/judge-*.md`, `round3/blind/mapping.json`). Totals are out of 40, from two transcripts × 20:
+
+| Backend | Claude | Codex | Gemini | Sum (of 120) |
+|---|---|---|---|---|
+| Codex | 34 | 34 | 29 | **97** |
+| Gemini 4 Hydrogen, session | 30 | 32 | 30 | 92 |
+| Gemini 3.8 Flash, session | 30 | 29 | 29 | 88 |
+
+The session made Gemini more coherent: Hydrogen went from 82 to 92. Codex still writes the most accurate recasts, for example 散了会儿步. Gemini's misses were unneeded edits (买单→结账) and off-topic questions about the service in the middle of an order.
+
+**Decision unchanged:** Codex stays the tutor, for the best recasts with all three judges. Gemini 4 Hydrogen in a live session is now the first fallback, and the fastest option at a median of 2.9 s. To prefer speed, set `conversation.backend` to `"agy"` in `app/config.json`.

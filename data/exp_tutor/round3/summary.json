@@ -1,0 +1,24 @@
+{
+ "agy-gemini-3.8-flash-low-checked": {
+  "turns": 22,
+  "median_ms": 2643.0,
+  "p90_ms": 7442,
+  "unknown_rate": 0.025,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 5,
+  "mean_chars": 16.5,
+  "ends_with_question": 1.0
+ },
+ "agy-gemini-4-hydrogen-low-checked": {
+  "turns": 22,
+  "median_ms": 2937.5,
+  "p90_ms": 3888,
+  "unknown_rate": 0.005,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 0,
+  "mean_chars": 17.6,
+  "ends_with_question": 1.0
+ }
+}

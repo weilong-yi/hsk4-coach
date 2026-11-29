@@ -41,14 +41,14 @@ def public(e):
             "reply": r.get("reply", ""), "new": r.get("check", {}).get("new", []), "duration_s": r.get("duration_s", 0)}
 
 
-def reply(cfg, v, scenario, hist):
+def reply(cfg, v, scenario, hist, key=None):
     """The tutor's next line, from the configured backend, falling back to the other one if it is down."""
     conv = cfg["conversation"]
     order = list(dict.fromkeys([conv["backend"], *conv.get("fallbacks", tutor.BACKENDS)]))
     errors = []
     for b in order:
         try:
-            out = tutor.turn(b, v, scenario, hist, checked=conv.get("checked", True))
+            out = tutor.turn(b, v, scenario, hist, checked=conv.get("checked", True), key=key)
             t0 = time.perf_counter()
             tts.synth(out["reply"], cfg["tts_voice"], study.TTS_RATE["sentence"])  # cache it so the reply plays at once
             return {**out, "backend": b, "tts_ms": round((time.perf_counter() - t0) * 1000), "fallback_errors": errors}
@@ -62,7 +62,7 @@ def start(con, c, cfg, session_id, scenario):
         raise ValueError(f"unknown scenario {scenario!r}")
     evs = turns(con, session_id)
     if not evs:
-        out = reply(cfg, vocab(con, c), scenario, [])
+        out = reply(cfg, vocab(con, c), scenario, [], session_id)
         with con:
             db.log_event(con, session_id, "converse", "open", {"scenario": scenario, **out}, out["ms"])
         evs = turns(con, session_id)
@@ -94,7 +94,7 @@ def turn(con, c, cfg, rec_dir, p):
     result = {"scenario": scenario, "transcript": transcript, "error": p.get("error"), "wav": wav, "duration_s": dur,
               **p.get("extra", {})}
     if transcript:
-        result.update(reply(cfg, vocab(con, c), scenario, history(evs) + [{"role": "user", "content": transcript}]))
+        result.update(reply(cfg, vocab(con, c), scenario, history(evs) + [{"role": "user", "content": transcript}], session_id))
     with con:
         db.log_event(con, session_id, "converse", f"turn-{n}", result, p.get("ms"))
     return public({"item": f"turn-{n}", "result": result}) | {"backend": result.get("backend"), "ms": result.get("ms"),

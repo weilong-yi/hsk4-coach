@@ -5,7 +5,7 @@ checked with jieba against the words the learner knows; a reply with words outsi
 
     backends: "ollama" (local Qwen, http://localhost:11434) and "codex" (codex exec on the ChatGPT plan)
 """
-import json, re, subprocess, tempfile, time, urllib.error, urllib.request
+import atexit, json, queue, re, subprocess, tempfile, threading, time, urllib.error, urllib.request
 from pathlib import Path
 
 import jieba
@@ -145,7 +145,7 @@ def codex_chat(messages, model=None, timeout=120):
 
 
 AGY = Path.home() / ".local" / "bin" / "agy"
-AGY_MODEL = "gemini-3.8-flash-low"
+AGY_MODEL = "gemini-4-hydrogen-low"  # with a live session: median 2.9 s, best Gemini in tools/exp_tutor round 3
 
 
 def agy_chat(messages, model=None, timeout=120):
@@ -163,14 +163,137 @@ def agy_chat(messages, model=None, timeout=120):
     return json.dumps(out["structured_output"], ensure_ascii=False)
 
 
+def is_learner(m):
+    return m["role"] == "user" and not m["content"].startswith("(")  # "(…)" lines are instructions, not speech
+
+
+class AgySession:
+    """One live `agy` process per conversation (--input-format stream-json). Startup (~3 s) is paid once and
+    Gemini reuses its cached context, so a turn costs ~2 s instead of ~7 s for a fresh `agy -p`.
+    The session remembers what it was told; each turn sends only the learner's new line."""
+
+    def __init__(self, model):
+        self.dir = tempfile.TemporaryDirectory()
+        self.proc = subprocess.Popen([str(AGY), "--input-format", "stream-json", "--output-format", "stream-json",
+                                      "--model", model, "--sandbox", "--disable-slash-commands"],
+                                     cwd=self.dir.name, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        self.lines = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+        self.learner = []   # learner lines this session has heard, in order
+        self.lock = threading.Lock()
+        self.used = time.monotonic()
+
+    def _read(self):
+        for line in self.proc.stdout:
+            self.lines.put(line)
+        self.lines.put(None)
+
+    def alive(self):
+        return self.proc.poll() is None
+
+    def send(self, text, timeout=60):
+        self.proc.stdin.write(json.dumps({"event": "user", "message": {"content": text}}, ensure_ascii=False) + "\n")
+        self.proc.stdin.flush()
+        deadline = time.monotonic() + timeout
+        while True:
+            line = self.lines.get(timeout=max(0.1, deadline - time.monotonic()))
+            if line is None:
+                raise RuntimeError("agy session ended")
+            try:
+                d = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if d.get("event") == "result":
+                r = d["result"]
+                if r.get("status") != "SUCCESS":
+                    raise RuntimeError(f"agy turn failed: {r.get('error')}")
+                self.used = time.monotonic()
+                return r["response"]
+
+    def close(self):
+        try:
+            self.proc.stdin.close()
+            self.proc.wait(timeout=5)
+        except Exception:
+            self.proc.kill()
+        self.dir.cleanup()
+
+    def chat(self, messages):
+        """Send what this session has not heard yet; restart-safe: a fresh session gets the whole transcript."""
+        system, rest = messages[0]["content"], messages[1:]
+        heard = [m["content"] for m in rest if is_learner(m)]
+        tail = "Reply with the JSON object only. Do not use tools."
+        if self.learner and heard[:len(self.learner)] == self.learner:
+            new = heard[len(self.learner):]
+            parts = [f"LEARNER: {t}" for t in new]
+            if rest and rest[-1]["role"] == "user" and not is_learner(rest[-1]):
+                parts.append(rest[-1]["content"])
+            prompt = "\n".join(parts) + "\n\n" + tail
+        else:
+            convo = "\n".join(f"{'TUTOR' if m['role'] == 'assistant' else 'LEARNER' if is_learner(m) else 'NOTE'}: {m['content']}" for m in rest)
+            prompt = (f"{system}\n\nEach message I send from now on is what the learner said; answer as the tutor.\n\n"
+                      f"Conversation so far:\n{convo}\n\n{tail}")
+        raw = self.send(prompt)
+        self.learner = heard
+        return raw
+
+
+class AgyPool:
+    """Live sessions by conversation id; idle ones are closed so stray `agy` processes never pile up."""
+    IDLE_S, MAX = 600, 4
+
+    def __init__(self):
+        self.sessions, self.lock = {}, threading.Lock()
+
+    def get(self, key, model):
+        with self.lock:
+            now = time.monotonic()
+            for k, s in list(self.sessions.items()):
+                if now - s.used > self.IDLE_S or not s.alive():
+                    s.close()
+                    del self.sessions[k]
+            s = self.sessions.get(key)
+            if s is None or s.model != model:
+                if len(self.sessions) >= self.MAX:
+                    old = min(self.sessions, key=lambda k: self.sessions[k].used)
+                    self.sessions.pop(old).close()
+                s = self.sessions[key] = AgySession(model)
+                s.model = model
+            return s
+
+    def chat(self, key, model, messages):
+        s = self.get(key, model)
+        with s.lock:
+            try:
+                return s.chat(messages)
+            except (RuntimeError, queue.Empty):
+                with self.lock:
+                    self.sessions.pop(key, None)
+                s.close()
+                raise
+
+    def close_all(self):
+        with self.lock:
+            for s in self.sessions.values():
+                s.close()
+            self.sessions.clear()
+
+
+AGY_POOL = AgyPool()
+atexit.register(AGY_POOL.close_all)
 BACKENDS = {"ollama": ollama_chat, "codex": codex_chat, "agy": agy_chat}
 
 
-def turn(backend, vocab, scenario, history, checked=True):
+def turn(backend, vocab, scenario, history, checked=True, key=None):
     """One tutor reply. history: [{"role": "user"|"assistant", "content": text}] of spoken lines.
+    key names the conversation, so `agy` can keep one live session for it.
     Returns {fix, reply, check, rewrites, ms}."""
-    name, _, model = backend.partition(":")  # "gemini:gemini-3-flash" picks a model
-    chat = (lambda m: BACKENDS[name](m, model=model)) if model else BACKENDS[name]
+    name, _, model = backend.partition(":")  # "agy:gemini-4-hydrogen-low" picks a model
+    if name == "agy" and key:
+        chat = lambda m: AGY_POOL.chat(key, model or AGY_MODEL, m)
+    else:
+        chat = (lambda m: BACKENDS[name](m, model=model)) if model else BACKENDS[name]
     msgs = [{"role": "system", "content": system_prompt(vocab, scenario)}, *history]
     if not history:
         msgs.append({"role": "user", "content": "(Start the conversation with a greeting and your first question.)"})

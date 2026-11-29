@@ -146,7 +146,7 @@ What to know:
 - The tutor keeps to the words you know (your known words and cards), plus one or two you're learning. If it uses a harder word, it rewrites the reply before you hear it.
 - Beijing speech is fine: 这儿, 那儿, 一会儿 and 玩儿 are correct, and the tutor uses them too.
 - Each reply takes about 4–5 seconds: the tutor writes it, then Yunxi speaks it.
-- The tutor runs through Codex on your ChatGPT plan, so your words go to OpenAI and use that plan's limits. If Codex is unreachable, the app uses Gemini through Antigravity CLI on your Google subscription, which takes about 7 s per reply. Failing that, it uses a local model (Qwen through Ollama). That model needs no internet, but its corrections are less reliable. Codex was chosen because it scored best with all three judges and was the fastest (`data/exp_tutor.md`).
+- The tutor runs through Codex on your ChatGPT plan, so your words go to OpenAI and use that plan's limits. If Codex is unreachable, the app uses Gemini (Gemini 4 Hydrogen) through Antigravity CLI on your Google subscription. It keeps one session open per conversation, so after the opening line each reply takes about 3 s. If you prefer speed to slightly better corrections, set `"backend": "agy"` under `conversation` in `app/config.json`. Failing that, it uses a local model (Qwen through Ollama). That model needs no internet, but its corrections are less reliable. Codex was chosen because it scored best with all three judges and was the fastest (`data/exp_tutor.md`).
 - Reloading the page continues the same conversation. Your recordings are saved in `data/recordings/`.
 
 ## 6. Explore the graph
