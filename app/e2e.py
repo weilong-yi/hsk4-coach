@@ -519,6 +519,63 @@ def graph_journey(page):
     return fails, {"xue_nodes": n1, "qing_2step_nodes": n2}
 
 
+def conversation_journey(page, db_path):
+    """Talk: open a scenario, answer by press-to-talk, then hands-free, reload mid-conversation, finish.
+    The recognizer is the scripted stand-in; the tutor is the configured backend (Ollama, else Codex)."""
+    fail = []
+    page.goto(URL + "#/talk")
+    expect(page.locator(".scenario").first).to_be_visible()
+    shot(page, "30-talk-picker")
+    page.locator(".scenario", has_text="Your weekend").click()
+    tutor = page.locator(".bubble.tutor")
+    expect(tutor).to_have_count(1, timeout=60000)
+    sid = page.evaluate("location.hash").split("/")[-1]
+    if not sid.startswith("C"):
+        fail.append(f"conversation id not in the URL: {sid}")
+    page.wait_for_timeout(300)
+    page.evaluate(FAKE_RECOGNITION, ["我上个周末", "跟朋友去公园了"])
+    expect(page.locator(".big-record")).to_be_enabled(timeout=30000)
+    page.keyboard.press("Space")
+    expect(page.locator(".live")).to_contain_text("跟朋友去公园了", timeout=10000)
+    shot(page, "31-talk-recording")
+    page.keyboard.press("Space")
+    expect(tutor).to_have_count(2, timeout=90000)
+    expect(page.locator(".bubble.me").first).to_contain_text("我上个周末跟朋友去公园了")
+    released = page.evaluate("window.__streams.every(s => s.getTracks().every(t => t.readyState === 'ended'))")
+    if not released:
+        fail.append("mic still live after sending a turn")
+    page.keyboard.press("t")
+    shot(page, "32-talk-reply")
+    # Hands-free: the mic opens after the tutor speaks and sends after a pause, with no key press.
+    page.reload()
+    expect(tutor).to_have_count(2, timeout=30000)  # the same conversation, rebuilt from the event log
+    page.evaluate(FAKE_RECOGNITION, ["我们吃了烤鸭"])
+    page.get_by_label("Hands-free").check()
+    page.keyboard.press("r")  # replay the last reply; hands-free opens the mic when it ends
+    expect(tutor).to_have_count(3, timeout=120000)
+    page.get_by_label("Hands-free").uncheck()
+    shot(page, "33-talk-handsfree", full=True)
+    page.get_by_role("button", name="Finish").click()
+    expect(page.get_by_role("heading", name="Conversation complete")).to_be_visible(timeout=30000)
+    shot(page, "34-talk-summary", full=True)
+    if page.get_by_role("button", name="Add to my cards").count():
+        page.get_by_role("button", name="Add to my cards").click()
+        expect(page.get_by_role("button", name=re.compile("Added|Nothing new"))).to_be_visible()
+    con = sqlite3.connect(db_path)
+    rows = [json.loads(r[1]) | {"item": r[0]} for r in con.execute(
+        "SELECT item, result_json FROM events WHERE activity='converse' AND session_id=? ORDER BY id", (sid,))]
+    turns = [r for r in rows if r["item"].startswith("turn-")]
+    if [r["item"] for r in rows] != ["open", "turn-1", "turn-2"]:
+        fail.append(f"converse events: {[r['item'] for r in rows]}")
+    if not all(r.get("wav") and Path(r["wav"]).exists() and r.get("reply") for r in turns):
+        fail.append("a conversation turn has no WAV on disk or no reply")
+    if [r.get("mode") for r in turns] != ["press", "auto"]:
+        fail.append(f"turn modes: {[r.get('mode') for r in turns]}")
+    return fail, {"session": sid, "backend": [r.get("backend") for r in rows], "tutor_ms": [r.get("ms") for r in rows],
+                  "tts_ms": [r.get("tts_ms") for r in rows], "replies": [r.get("reply") for r in rows],
+                  "unknown_rate": [r.get("check", {}).get("unknown_rate") for r in rows]}
+
+
 def resume_journey(browser, page, db_path):
     """Leave a session three ways (nav to Home, reload, close the tab) and check it resumes: same session id,
     same block, timer continuing (block_ms never resets), running tally kept. Real-time timers so nothing expires."""
@@ -689,6 +746,9 @@ def main():
             print("graph")
             graph_fail, graph = graph_journey(page)
             failures += graph_fail
+            print("conversation")
+            talk_fail, talk = conversation_journey(page, db_path)
+            failures += talk_fail
             print("resume")
             resume_fail, resume = resume_journey(browser, page, db_path)
             failures += resume_fail
@@ -730,7 +790,7 @@ def main():
         print(json.dumps({"native_audio_responses": dict(Counter(audio)), "tts_responses": dict(Counter(tts)), "card_tone_voices": dict(voices),
                           "session": {k: v for k, v in s.items() if k != "scripted"}, "scripted_score": s["scripted"]["score"],
                           "quick": quick, "history": history, "stats_tiles": [streak_tile, share_tile],
-                          "resume": resume, "graph": graph,
+                          "resume": resume, "graph": graph, "conversation": talk,
                           "db": summary}, ensure_ascii=False, indent=1))
         print(weekly.stdout)
     finally:

@@ -1,0 +1,46 @@
+{
+ "ollama-prompt": {
+  "turns": 22,
+  "median_ms": 1585.5,
+  "p90_ms": 1947,
+  "unknown_rate": 0.107,
+  "off_list": 9,
+  "ok_share": 0.64,
+  "rewrites": 0,
+  "mean_chars": 15.4,
+  "ends_with_question": 1.0
+ },
+ "ollama-checked": {
+  "turns": 22,
+  "median_ms": 1197.0,
+  "p90_ms": 1596,
+  "unknown_rate": 0.039,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 1,
+  "mean_chars": 12.5,
+  "ends_with_question": 0.86
+ },
+ "codex-prompt": {
+  "turns": 22,
+  "median_ms": 3656.5,
+  "p90_ms": 4298,
+  "unknown_rate": 0.042,
+  "off_list": 3,
+  "ok_share": 0.86,
+  "rewrites": 0,
+  "mean_chars": 12.9,
+  "ends_with_question": 1.0
+ },
+ "codex-checked": {
+  "turns": 22,
+  "median_ms": 3823.5,
+  "p90_ms": 6933,
+  "unknown_rate": 0.016,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 4,
+  "mean_chars": 14.3,
+  "ends_with_question": 0.95
+ }
+}

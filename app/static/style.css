@@ -302,3 +302,19 @@ th { font-weight: 600; color: var(--muted); font-size: 13px; }
 @media (max-width: 640px) {
   .momentum { grid-template-columns: 1fr; }
 }
+
+/* Conversation */
+.scenarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+.scenario { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.scenario:hover { background: var(--soft); border-color: var(--accent); }
+.talk-log { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; max-height: 52vh; overflow-y: auto; padding-right: 4px; }
+.bubble { max-width: 80%; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); }
+.bubble p { margin: 4px 0; }
+.bubble.tutor { align-self: flex-start; background: var(--soft); }
+.bubble.me { align-self: flex-end; background: var(--accent-soft); }
+.talk-text { font-size: 22px; line-height: 1.5; }
+.bubble .fix { font-size: 16px; }
+.talk-controls { text-align: center; border-top: 1px solid var(--line); padding-top: 12px; }
+.big-record { font-size: 18px; padding: 12px 28px; }
+.toggle { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; }
+.fixes, .word-picks { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 18px; }

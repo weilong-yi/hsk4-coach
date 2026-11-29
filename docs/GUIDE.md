@@ -1,6 +1,6 @@
 # Using HSK 4 Coach
 
-This guide is for the learner. It covers starting the app, the placement test, the daily 30-minute session, speaking practice, the 5-minute minimum and your streak, progress, the Obsidian graph, and what to do when something goes wrong. For installation, see the [README](../README.md).
+This guide is for the learner. It covers starting the app, the placement test, the daily 30-minute session, speaking practice, the 5-minute minimum and your streak, progress, conversation practice, the Obsidian graph, and what to do when something goes wrong. For installation, see the [README](../README.md).
 
 ## Start the app
 
@@ -60,7 +60,7 @@ Sentences chosen so that about 97% of their words are ones you know, with a few 
 3. The text appears. Click any word you are unsure of to see its pinyin and meaning. HSK words you look up become flashcards. **Esc** closes the popup.
 4. **T** shows the English translation. **Enter** goes to the next sentence.
 
-The word popup also has **Graph →** (see section 5) and **Open in Obsidian →**, which opens that word's note in your vault (see section 7).
+The word popup also has **Graph →** (see section 6) and **Open in Obsidian →**, which opens that word's note in your vault (see section 8).
 
 ### Speak (10 minutes)
 
@@ -131,7 +131,25 @@ Saving the plan also sets a reminder on this Mac. At that time each day it shows
 - **Reading check** on Home runs another timed read, to track reading speed over time.
 - For a text report of the last week, streak and days met included: `.venv/bin/python tools/weekly.py` (add `--days 30` for a month).
 
-## 5. Explore the graph
+## 5. Have a conversation
+
+**Conversation** on Home (or **Talk** in the top bar) is spoken practice with a tutor. It's separate from the 30-minute session: do it whenever you like. Every turn you speak counts towards today's Speak ring.
+
+1. Pick a situation: your weekend, ordering at a restaurant, asking the way, a taxi ride, hobbies, or describing your home.
+2. The tutor speaks first. Its text is hidden so you practise listening. **R** replays it, **T** shows the text.
+3. Press **Space**, answer out loud, then press **Space** again to send. With **Hands-free** ticked, the mic opens by itself after the tutor speaks and sends when you pause.
+4. If your sentence could be said better, **Better: …** appears under it. The tutor also works the corrected version into its reply, the way a person would.
+5. Click **Finish** when you're done. You'll see your turns, how much of the talking was yours, the corrections, and the new words the tutor used. **Add to my cards** turns those words into flashcards.
+
+What to know:
+
+- The tutor keeps to the words you know (your known words and cards), plus one or two you're learning. If it uses a harder word, it rewrites the reply before you hear it.
+- Beijing speech is fine: 这儿, 那儿, 一会儿 and 玩儿 are correct, and the tutor uses them too.
+- Each reply takes about 4–5 seconds: the tutor writes it, then Yunxi speaks it.
+- The tutor runs through Codex on your ChatGPT plan, so your words go to OpenAI and use that plan's limits. If Codex is unreachable, the app uses a local model (Qwen through Ollama). That model needs no internet, but its corrections are less reliable.
+- Reloading the page continues the same conversation. Your recordings are saved in `data/recordings/`.
+
+## 6. Explore the graph
 
 **Graph** in the top bar shows how a word connects to others: its characters, the words that share them, each character's components, and characters with the same sound part.
 
@@ -144,11 +162,11 @@ Saving the plan also sets a reminder on this Mac. At that time each day it shows
 
 During a session, the word popup in Listen & read has **Graph →**, which opens the graph in a new tab so your session keeps going.
 
-## 6. Audio
+## 7. Audio
 
 Sentences with a native recording play that recording. Everything else is read by a neural voice (Yunxi) that pronounces erhua the Beijing way. The voice needs an internet connection the first time each sentence is played; after that it is saved and plays instantly. If the voice service is unreachable, the app falls back to your Mac's Tingting voice.
 
-## 7. Use the Obsidian graph
+## 8. Use the Obsidian graph
 
 The app mirrors HSK 1–4 into your Obsidian vault (the vault named in `app/config.json`, folder `HSK`). It updates automatically at the end of every block. To update by hand:
 
@@ -167,11 +185,11 @@ What you get:
 
 A new local graph pane starts without colours. Copy the groups from the main graph's **Groups** panel: `tag:#state/known` (#00a888), `tag:#state/learning OR tag:#state/review OR tag:#state/relearning` (#e76624), `tag:#state/new` (#338ced), `tag:#hsk/component` (#5c5c5c).
 
-## 8. Back up your progress
+## 9. Back up your progress
 
 Everything you have done is in `data/study.db`, and your recordings are in `data/recordings/`. Neither is in git, so neither is on GitHub. Copy both somewhere safe, for example iCloud Drive, now and then. If you lose `study.db`, you lose your flashcard history.
 
-## 9. When something goes wrong
+## 10. When something goes wrong
 
 | Problem | What to do |
 |---|---|
@@ -183,4 +201,6 @@ Everything you have done is in `data/study.db`, and your recordings are in `data
 | Page does not load | Make sure the terminal running the app is still open, and that you are on `http://localhost:8766`. |
 | "Address already in use" when starting | The app is already running in another terminal. Use that one, or close it first. |
 | No reminder at the plan's time | Run `.venv/bin/python -m app.reminder --notify --print`. If it prints a `notify:` line, allow notifications for Script Editor in System Settings → Notifications (macOS shows script notifications under that name). If it says the minimum is met, there is nothing to remind you of. |
+| "The tutor is not available" | Check that Codex is signed in (`codex login status`), or start the local model: `brew services start ollama`. |
+| Tutor replies are slow or odd | Codex may be at its plan limit; the app then uses the local model. Try again later for better corrections. |
 | Obsidian notes not updating | Run `.venv/bin/python -m app.obsidian` and read its output. It only syncs your real `data/study.db`. |

@@ -28,5 +28,6 @@ The maintained source for verifying what a learner can do in HSK 4 Coach. Read t
 - [Speak block (shadowing)](./speaking.md): record, recognizer transcript, WAV upload, mic release.
 - [Resume a session](./resume.md): leave by nav, reload or closed tab; same session, block, timer and tally on return.
 - [Momentum](./momentum.md): rings, streak and freezes, calendar, 5-minute session, session feedback, plan and reminder, review cap.
+- [Conversation](./conversation.md): voice tutor held to known words, press-to-talk or hands-free, recasts, resume, summary and cards.
 - [Graph page](./graph.md): local character graph, search, depth, recentering.
 - [Stats and weekly report](./stats.md): `#/stats` page and `tools/weekly.py`.

@@ -140,18 +140,25 @@ def listen_bundle(con, c, cfg, rng, exclude=()):
             for s in sents]
 
 
+def introduce(con, word):
+    """Make word a card from now (it was a lookup, or a conversation gap); True if it was not a card yet.
+    A word the learner turns into a card is no longer counted as known. Caller holds the transaction."""
+    row = con.execute("SELECT introduced_at FROM cards WHERE word=?", (word,)).fetchone()
+    added = row is None or row[0] is None
+    if added:
+        con.execute("INSERT OR REPLACE INTO cards(word, fsrs_json, introduced_at) VALUES (?,?,?)",
+                    (word, new_card(word).to_json(), db.now().isoformat(timespec="milliseconds")))
+    con.execute("DELETE FROM known WHERE word=?", (word,))
+    return added
+
+
 def lookup(con, c, session_id, word, ms, extra):
     info = c.lookup(word)
     added = was_known = False
     with con:
         if word in c.words:
-            row = con.execute("SELECT introduced_at FROM cards WHERE word=?", (word,)).fetchone()
             was_known = con.execute("SELECT 1 FROM known WHERE word=?", (word,)).fetchone() is not None
-            if row is None or row[0] is None:
-                con.execute("INSERT OR REPLACE INTO cards(word, fsrs_json, introduced_at) VALUES (?,?,?)",
-                            (word, new_card(word).to_json(), db.now().isoformat(timespec="milliseconds")))
-                added = True
-            con.execute("DELETE FROM known WHERE word=?", (word,))
+            added = introduce(con, word)
         db.log_event(con, session_id, "read_lookup", word,
                      {**extra, "hsk": word in c.words, "lvl": info["lvl"], "added": added, "was_known": was_known}, ms)
     return {**info, "added": added}

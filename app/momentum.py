@@ -9,11 +9,11 @@ from collections import Counter
 from datetime import datetime, timedelta
 
 RINGS = {"cards": "card", "listen": "listen", "speak": "shadow"}  # ring -> the activity that fills it, in display order
-RING_OF = {activity: ring for ring, activity in RINGS.items()}
+RING_OF = {activity: ring for ring, activity in RINGS.items()} | {"converse": "speak"}  # a spoken conversation turn is speaking
 LABELS = {"cards": "Cards", "listen": "Listen", "speak": "Speak"}
 FREEZE_EVERY, MAX_FREEZES = 7, 2
 CALENDAR_DAYS = 28
-ACTIVITIES = (*RINGS.values(), "read_lookup")  # what load() reads; lookups only feed session feedback
+ACTIVITIES = (*RINGS.values(), "converse", "read_lookup")  # what load() reads; lookups only feed session feedback
 
 
 def study_day(moment, start_hour):
@@ -22,7 +22,7 @@ def study_day(moment, start_hour):
 
 
 def ring_of(ev):
-    """The ring an event fills, or None. Real work only: card reviews, listening answers, shadow attempts with a WAV."""
+    """The ring an event fills, or None. Real work only: card reviews, listening answers, shadow attempts and conversation turns with a WAV."""
     ring = RING_OF.get(ev["activity"])
     if ev["item"] == "block_end" or ring == "speak" and not ev["result"].get("wav"):
         return None

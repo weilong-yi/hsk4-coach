@@ -7,7 +7,7 @@ import argparse, json, mimetypes, urllib.parse, random, re, secrets, threading, 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import corpus, db, graph, momentum, obsidian, placement, reminder, stats, study, tts
+from . import conversation, corpus, db, graph, momentum, obsidian, placement, reminder, stats, study, tts
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "app" / "static"
@@ -170,6 +170,22 @@ class App:
         states = obsidian.card_states(self.db_path)
         return {"results": [self.graph.node(n, states) for n in self.graph.search(str(body.get("q", "")))]}
 
+    def converse_start(self, con, body):
+        sid = body.get("session_id") or self.new_session(conversation.PREFIX)
+        return conversation.start(con, self.c, self.cfg, sid, body["scenario"])
+
+    def converse_turn(self, con, body):
+        return conversation.turn(con, self.c, self.cfg, self.rec_dir, body)
+
+    def converse_summary(self, con, body):
+        return conversation.summary(con, self.c, body["session_id"])
+
+    def converse_cards(self, con, body):
+        return conversation.add_cards(con, self.c, body.get("words", []))
+
+    def converse_scenarios(self, con, _):
+        return {"scenarios": [{"id": k, **v} for k, v in conversation.tutor.SCENARIOS.items()], "backend": self.cfg["conversation"]["backend"]}
+
     def stats(self, con, _):
         return stats.compute(con, self.cfg)
 
@@ -193,6 +209,11 @@ ROUTES = {
     ("POST", "/api/shadow/items"): App.shadow_items,
     ("POST", "/api/shadow"): App.shadow,
     ("GET", "/api/stats"): App.stats,
+    ("GET", "/api/converse/scenarios"): App.converse_scenarios,
+    ("POST", "/api/converse/start"): App.converse_start,
+    ("POST", "/api/converse/turn"): App.converse_turn,
+    ("POST", "/api/converse/summary"): App.converse_summary,
+    ("POST", "/api/converse/cards"): App.converse_cards,
     ("POST", "/api/graph"): App.graph_local,
     ("POST", "/api/graph/search"): App.graph_search,
 }
@@ -280,6 +301,8 @@ def make_handler(app):
                     con.close()
             except (KeyError, ValueError, TypeError) as e:
                 return self.send_json(400, {"error": f"{type(e).__name__}: {e}"})
+            except RuntimeError as e:  # a tutor backend is down
+                return self.send_json(503, {"error": str(e)})
             self.send_json(200, out)
 
         def do_POST(self):

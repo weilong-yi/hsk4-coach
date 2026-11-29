@@ -4,6 +4,7 @@ import { placementScreen, readingScreen, tile } from './placement.js';
 import { sessionScreen } from './session.js';
 import { statsScreen } from './stats.js';
 import { graphScreen } from './graph.js';
+import { talkScreen } from './conversation.js';
 import { h, Scope, toast, pct } from './ui.js';
 import { todayView, calendarStrip, planView } from './momentum.js';
 
@@ -33,6 +34,7 @@ async function homeScreen(root) {
     h('div', { class: 'row end' },
       h('a', { class: 'button', href: '#/reading' }, 'Reading check'),
       h('a', { class: 'button', href: '#/placement' }, 'Retake placement'),
+      h('a', { class: 'button', href: '#/talk' }, 'Conversation'),
       h('a', { class: 'button', href: '#/session?quick=1' }, `${st.config.momentum.quick_minutes}-minute session`),
       h('a', { class: 'button primary', href: '#/session' }, st.resume
         ? `Resume session · ${st.config.blocks[st.resume.block].title}`
@@ -40,7 +42,7 @@ async function homeScreen(root) {
     h('p', { class: 'muted' }, `Placement ${p.date.slice(0, 10)}: listening ${p.listen.correct}/${p.listen.n}, tones ${pct(p.tone.correct / p.tone.n)}, reading ${p.read.cpm || '–'} characters/min.`)));
 }
 
-const ROUTES = { home: homeScreen, placement: placementScreen, session: sessionScreen, stats: statsScreen, reading: readingScreen, graph: graphScreen };
+const ROUTES = { home: homeScreen, placement: placementScreen, session: sessionScreen, stats: statsScreen, reading: readingScreen, graph: graphScreen, talk: talkScreen };
 let scope = null;
 
 async function route() {

@@ -38,5 +38,9 @@
     "minimum_fraction": 0.5,
     "quick_minutes": 5,
     "max_reviews_per_day": 60
+  },
+  "conversation": {
+    "backend": "codex",
+    "checked": true
   }
 }

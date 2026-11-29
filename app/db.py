@@ -2,7 +2,7 @@ import json, sqlite3
 from datetime import datetime
 
 ACTIVITIES = ("placement_vocab", "placement_listen", "placement_tone", "placement_read",
-              "card", "listen", "read_lookup", "shadow")
+              "card", "listen", "read_lookup", "shadow", "converse")
 
 SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS cards(word TEXT PRIMARY KEY, fsrs_json TEXT NOT NULL, introduced_at TEXT);
@@ -22,7 +22,25 @@ def connect(path):
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
+    migrate_activities(con)
     return con
+
+
+def migrate_activities(con):
+    """SQLite cannot alter a CHECK constraint: rebuild events when ACTIVITIES gained a name (one transaction)."""
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE name='events'").fetchone()[0]
+    if all(repr(a) in sql for a in ACTIVITIES):
+        return
+    events_sql = SCHEMA.split("CREATE TABLE IF NOT EXISTS events")[1].split(";")[0]
+    with con:
+        con.execute("ALTER TABLE events RENAME TO events_old")
+        con.execute("DROP INDEX IF EXISTS events_session")
+        con.execute("DROP INDEX IF EXISTS events_activity_ts")
+        con.execute("CREATE TABLE events" + events_sql)
+        con.execute("INSERT INTO events SELECT * FROM events_old")
+        con.execute("DROP TABLE events_old")
+        con.execute("CREATE INDEX events_session ON events(session_id)")
+        con.execute("CREATE INDEX events_activity_ts ON events(activity, ts)")
 
 
 def now():
