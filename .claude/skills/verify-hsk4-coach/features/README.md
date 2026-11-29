@@ -30,4 +30,4 @@ The maintained source for verifying what a learner can do in HSK 4 Coach. Read t
 - [Momentum](./momentum.md): rings, streak and freezes, calendar, 5-minute session, session feedback, plan and reminder, review cap.
 - [Conversation](./conversation.md): voice tutor held to known words, press-to-talk or hands-free, recasts, resume, summary and cards.
 - [Graph page](./graph.md): local character graph, search, depth, recentering.
-- [Stats and weekly report](./stats.md): `#/stats` page and `tools/weekly.py`.
+- [Progress and weekly report](./stats.md): the Progress page at `#/stats` and `tools/weekly.py`.

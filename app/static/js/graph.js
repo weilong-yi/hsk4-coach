@@ -66,7 +66,7 @@ function nodeMark(n) {
   return s('rect', { x: -r + 1, y: -r + 1, width: 2 * r - 2, height: 2 * r - 2, rx: 2, class: `gn comp${big ? ' center' : ''}` });
 }
 
-const kindLabel = n => n.kind === 'word' ? `${STATE[n.state] || 'New'} · HSK ${n.hsk}` : n.kind === 'character' ? 'Character (not an HSK word on its own)' : 'Component';
+const kindLabel = n => n.kind === 'word' ? `${STATE[n.state] || 'New'} · HSK ${n.hsk}` : n.kind === 'character' ? 'Character, not an HSK word on its own' : 'Component';
 const dot = n => n.kind === 'word' ? h('span', { class: `gdot ${SLOT[n.state] || 's1'}` }) : h('span', { class: `gdot ${n.kind}` });
 
 function legend() {
@@ -91,7 +91,7 @@ function searchBox(scope, depth) {
     timer = setTimeout(async () => {
       const { results: rs } = await post('/api/graph/search', { q: input.value });
       results.replaceChildren(...rs.map(n => h('button', { class: 'graph-result', onclick: () => go(n.id, depth) },
-        dot(n), h('span', { class: 'hanzi' }, n.id), h('span', { class: 'muted' }, ` ${n.pinyin} · ${n.meaning}`))));
+        dot(n), h('span', { class: 'hanzi' }, n.id), h('span', { class: 'muted gloss' }, ` ${n.pinyin} · ${n.meaning}`))));
       results.hidden = !rs.length;
     }, 150);
   });
@@ -110,7 +110,7 @@ function panel(data) {
     h('div', { class: 'row' }, h('span', { class: 'hanzi xl' }, c.id),
       c.kind === 'word' ? h('button', { class: 'small', onclick: () => speak(c.id), 'aria-label': 'Play' }, '▶') : null),
     h('p', { class: 'py lg' }, c.pinyin),
-    h('p', {}, c.meaning || '—'),
+    h('p', { class: 'gloss' }, c.meaning || 'No meaning listed.'),
     h('p', { class: 'muted' }, dot(c), ' ', kindLabel(c)),
     o && c ? h('a', { class: 'obsidian-link', href: `obsidian://open?vault=${encodeURIComponent(o.vault)}&file=${encodeURIComponent(`${o.folder}/${c.id}`)}` }, 'Open in Obsidian →') : null,
     ...data.neighbours.map(g => h('div', { class: 'graph-group' },
@@ -136,7 +136,7 @@ function drawGraph(data, tip) {
     g.append(nodeMark(n), s('text', { y: n.dist === 0 ? 36 : 27, class: `glabel${n.dist === 0 ? ' center' : ''}` }, n.id),
       s('circle', { r: 20, class: 'ghit' }));
     g.addEventListener('pointermove', e => {
-      tip.replaceChildren(h('div', {}, h('b', {}, n.id), ` ${n.pinyin}`), h('div', {}, n.meaning), h('div', { class: 'muted' }, kindLabel(n)));
+      tip.replaceChildren(h('div', {}, h('b', {}, n.id), ` ${n.pinyin}`), h('div', { class: 'gloss' }, n.meaning), h('div', { class: 'muted' }, kindLabel(n)));
       tip.style.left = `${Math.min(window.innerWidth - 240, e.clientX + 14)}px`;
       tip.style.top = `${e.clientY + 14}px`;
       tip.hidden = false;

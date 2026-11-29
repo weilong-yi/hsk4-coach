@@ -122,3 +122,11 @@ export function nextButton(scope, label, onNext) {
 }
 
 export const pct = x => (x == null ? '–' : `${Math.round(x * 100)}%`);
+
+// Plain-language formatting shared by every screen (tools/ui_check.py flags ISO dates, long decimals and "1 days").
+const parseDay = iso => new Date(`${iso.slice(0, 10)}T12:00:00`);
+export const longDate = iso => parseDay(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+export const dayMonth = iso => parseDay(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+export const weekdayDate = d => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+export const num = n => Math.round(n).toLocaleString('en-GB');
+export const plural = (n, one, many = `${one}s`) => `${num(n)} ${Math.round(n) === 1 ? one : many}`;

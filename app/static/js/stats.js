@@ -1,12 +1,12 @@
 import { get } from './api.js';
-import { tile } from './placement.js';
-import { h, pct } from './ui.js';
+import { h, pct, num, plural, longDate } from './ui.js';
 import { freezeText } from './momentum.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = 640, H = 180, M = { l: 40, r: 12, t: 12, b: 24 };
 const BLOCKS = [{ key: 'cards', label: 'Cards', color: 'var(--s1)' }, { key: 'listen', label: 'Listen & read', color: 'var(--s2)' }, { key: 'speak', label: 'Speak', color: 'var(--s3)' }];
 const WINDOW_DAYS = 28;
+const shortDate = iso => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 const s = (tag, attrs = {}, ...kids) => {
   const el = document.createElementNS(NS, tag);
@@ -102,7 +102,7 @@ function figure(title, subtitle, chart, table, legend) {
 }
 
 const table = (head, rows) => h('table', {}, h('thead', {}, h('tr', {}, head.map(x => h('th', {}, x)))),
-  h('tbody', {}, rows.map(r => h('tr', {}, r.map(x => h('td', {}, x == null ? '–' : x))))));
+  h('tbody', {}, rows.map(r => h('tr', {}, r.map(x => h('td', {}, x == null ? '' : x))))));
 
 function lastDays(n) {
   const out = [];
@@ -114,56 +114,75 @@ function lastDays(n) {
   return out;
 }
 
+// A labelled number in a row, instead of a bordered box.
+const stat = (label, value, note) => h('div', { class: 'stat' }, h('div', { class: 'stat-label' }, label), h('div', { class: 'stat-value' }, value),
+  note ? h('div', { class: 'stat-note' }, note) : null);
+
 // Days before the first study day are not in the window, and today joins it once its minimum is met.
-const shareTile = (label, x, n) => tile(label, x.days ? `${x.met} of ${x.days} days` : '–',
-  x.days ? `${pct(x.rate)}${x.days < n ? ', counted from your first study day' : ''}` : 'no finished study days yet');
+const shareStat = (label, x, n) => stat(label, x.days ? `${x.met} of ${x.days}` : 'none yet',
+  x.days ? `${pct(x.rate)} of days${x.days < n ? ', counted from your first study day' : ''}` : 'No finished study days yet.');
+
+const CAL_MIN = 20;  // reviews of older cards before the predicted-vs-remembered table says anything
+const BIN = { '0.00-0.50': 'under 50%', '0.50-0.70': '50 to 70%', '0.70-0.80': '70 to 80%', '0.80-0.90': '80 to 90%', '0.90-0.95': '90 to 95%', '0.95-1.00': 'over 95%' };
 
 export async function statsScreen(root) {
   const st = await get('/api/stats');
+  const placement = (await get('/api/state')).placement;
   const byDate = Object.fromEntries(st.per_day.map(d => [d.date, d]));
-  const days = lastDays(WINDOW_DAYS).map(date => ({ date, label: `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`, d: byDate[date] }));
+  const days = lastDays(WINDOW_DAYS).map(date => ({ date, label: shortDate(date), d: byDate[date] }));
   const w = st.words;
   const minutes = days.map(x => ({ label: x.label, values: x.d ? x.d.minutes : {} }));
   const active = st.per_day.slice(-WINDOW_DAYS);
   const m = st.momentum;
+  const pace = Math.ceil(w.needed_per_day);
 
-  root.replaceChildren(h('section', { class: 'panel stats' },
+  root.replaceChildren(h('section', { class: 'page stats' },
     h('h1', {}, 'Progress'),
-    h('div', { class: 'tiles' },
-      tile('Words started', `${w.started} / ${w.target}`, `${w.known_placement} from placement, ${w.learning + w.mature} as cards`),
-      tile('Solid', w.solid, `known at placement or mature (stability ≥ 21 days)`),
-      tile('Pace needed', `${w.needed_per_day} / day`, `${w.days_left} days to ${w.target_date}`),
-      tile('Recent pace', `${w.recent_per_day} / day`, w.projected_date ? `on track for ${w.projected_date}` : 'no new cards in 14 days')),
+    h('p', { class: 'big-number' }, h('b', {}, num(w.started)), ` of ${num(w.target)} words started`),
     h('div', { class: 'meter wide' }, h('div', { style: `width:${(100 * w.started) / w.target}%` }), h('div', { class: 'solid', style: `width:${(100 * w.solid) / w.target}%` })),
-    h('div', { class: 'tiles' },
-      tile('Streak', `${m.streak} day${m.streak === 1 ? '' : 's'}`, freezeText(m)),
-      shareTile('Minimum met, last 7 days', m.share.last7, 7),
-      shareTile('Minimum met, last 28 days', m.share.last28, 28)),
+    h('p', { class: 'muted' }, `${num(w.known_placement)} you knew at placement and ${plural(w.learning + w.mature, 'card')} you are learning. `,
+      `${plural(pace, 'new word')} a day reaches ${num(w.target)} by ${longDate(w.target_date)}. `,
+      w.projected_date ? `At your recent pace of ${num(w.recent_per_day)} a day you reach it on ${longDate(w.projected_date)}.` : 'You have not started new cards in the last two weeks.'),
+    h('div', { class: 'stat-row' },
+      stat('Streak', m.streak ? plural(m.streak, 'day') : 'None yet', freezeText(m)),
+      shareStat('Minimum met, last 7 days', m.share.last7, 7),
+      shareStat('Minimum met, last 28 days', m.share.last28, 28)),
 
-    figure('Minutes per block', `last ${WINDOW_DAYS} days, on each block's timer from start to end`,
+    figure('Minutes studied', `Last ${WINDOW_DAYS} days, by block`,
       columns(minutes, BLOCKS, v => (v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v))),
-      table(['Date', ...BLOCKS.map(b => b.label)], active.map(d => [d.date, ...BLOCKS.map(b => d.minutes[b.key])])), BLOCKS),
+      table(['Date', ...BLOCKS.map(b => b.label)], active.map(d => [shortDate(d.date), ...BLOCKS.map(b => num(d.minutes[b.key] || 0))])), BLOCKS),
 
-    figure('Cards reviewed', `per day, last ${WINDOW_DAYS} days`,
+    figure('Cards reviewed', `Each day, last ${WINDOW_DAYS} days`,
       columns(days.map(x => ({ label: x.label, values: { cards: x.d ? x.d.cards : 0 } })), [{ key: 'cards', label: 'reviews', color: 'var(--s1)' }], v => Math.round(v)),
-      table(['Date', 'Reviews', 'New'], active.map(d => [d.date, d.cards, d.new_cards]))),
+      table(['Date', 'Reviews', 'New'], active.map(d => [shortDate(d.date), d.cards, d.new_cards]))),
 
     h('figure', { class: 'viz-root' },
-      h('figcaption', {}, h('b', {}, 'Calibration: recall vs FSRS prediction'),
-        h('span', {}, `${st.calibration_reviews} reviews of cards in the Review state, binned by FSRS-predicted recall at review time. ${st.learning_step_reviews} same-day learning-step reviews are left out: FSRS counts whole days, so it predicts 100% for them.`)),
-      table(['Predicted retrievability', 'Reviews', 'Mean predicted', 'Actually recalled'],
-        st.calibration.map(b => [b.bin, b.n, pct(b.predicted), pct(b.recalled)]))),
+      h('figcaption', {}, h('b', {}, 'Does the schedule match your memory?'),
+        h('span', {}, st.calibration_reviews >= CAL_MIN
+          ? `For ${plural(st.calibration_reviews, 'review')} of older cards: how likely the scheduler thought you were to remember, and how often you did.`
+          : `This fills in after ${CAL_MIN} reviews of cards older than a day. So far: ${num(st.calibration_reviews)}.`)),
+      st.calibration_reviews >= CAL_MIN ? table(['Expected to remember', 'Reviews', 'You remembered'],
+        st.calibration.filter(b => b.n).map(b => [BIN[b.bin] || b.bin, b.n, pct(b.recalled)])) : null),
 
-    figure('Listening understood', 'share of sentences marked understood before seeing the text',
-      line(days.map(x => ({ label: x.label, y: x.d ? x.d.understood_rate : null, extra: x.d ? [`${x.d.listened} sentences`] : [] })), v => pct(v), 1),
-      table(['Date', 'Sentences', 'Understood', 'Lookups'], active.map(d => [d.date, d.listened, pct(d.understood_rate), d.lookups]))),
+    figure('Listening understood', 'Sentences you understood before seeing the text',
+      line(days.map(x => ({ label: x.label, y: x.d ? x.d.understood_rate : null, extra: x.d ? [plural(x.d.listened, 'sentence')] : [] })), v => pct(v), 1),
+      table(['Date', 'Sentences', 'Understood', 'Words looked up'], active.map(d => [shortDate(d.date), d.listened, pct(d.understood_rate), d.lookups]))),
 
-    figure('Shadowing: understood', 'share of the target sentence speech recognition understood, matched on toned pinyin (not a tone check)',
-      line(days.map(x => ({ label: x.label, y: x.d ? x.d.shadow_score : null, extra: x.d ? [`${x.d.shadow_scored} of ${x.d.shadow_attempts} attempts scored`] : [] })), v => pct(v), 1),
-      table(['Date', 'Attempts', 'Scored', 'Mean understood'], active.map(d => [d.date, d.shadow_attempts, d.shadow_scored, pct(d.shadow_score)]))),
+    figure('Speaking understood', 'How much of each shadowed sentence speech recognition understood. It does not check tones.',
+      line(days.map(x => ({ label: x.label, y: x.d ? x.d.shadow_score : null, extra: x.d ? [`${x.d.shadow_scored} of ${plural(x.d.shadow_attempts, 'attempt')} scored`] : [] })), v => pct(v), 1),
+      table(['Date', 'Attempts', 'Scored', 'Understood'], active.map(d => [shortDate(d.date), d.shadow_attempts, d.shadow_scored, pct(d.shadow_score)]))),
 
-    figure('Reading speed', 'timed reads from placement and reading checks, characters per minute',
-      st.reading.length > 1 ? line(st.reading.map(r => ({ label: r.date.slice(5), y: r.cpm, extra: [`comprehension ${pct(r.accuracy)}`] })), v => Math.round(v)) : h('p', { class: 'muted' }, st.reading.length ? `One timed read so far: ${st.reading[0].cpm} cpm. Use Reading check on Home to add more.` : 'No timed reads yet.'),
-      table(['Date', 'Chars/min', 'Characters', 'Comprehension'], st.reading.map(r => [r.date, r.cpm, r.chars, pct(r.accuracy)]))),
+    figure('Reading speed', 'Characters a minute in timed reads',
+      st.reading.length > 1 ? line(st.reading.map(r => ({ label: shortDate(r.date), y: r.cpm, extra: [`${pct(r.accuracy)} of questions right`] })), v => num(v))
+        : h('p', { class: 'muted' }, st.reading.length ? `One timed read so far: ${num(st.reading[0].cpm)} characters a minute.` : 'No timed reads yet.'),
+      table(['Date', 'Characters a minute', 'Characters', 'Questions right'], st.reading.map(r => [shortDate(r.date), num(r.cpm), r.chars, pct(r.accuracy)]))),
+
+    h('div', { class: 'checks' },
+      h('h2', {}, 'Check your level'),
+      placement ? h('p', { class: 'muted' }, `Placement on ${longDate(placement.date)}: ${placement.listen.correct} of ${placement.listen.n} listening questions, `,
+        `${pct(placement.tone.correct / placement.tone.n)} of tones, reading at ${num(placement.read.cpm || 0)} characters a minute.`) : null,
+      h('div', { class: 'actions' },
+        h('a', { class: 'button', href: '#/reading' }, 'Reading check'),
+        h('a', { class: 'quiet', href: '#/placement' }, 'Retake placement'))),
     tip));
 }

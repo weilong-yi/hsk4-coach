@@ -1,0 +1,15 @@
+{
+ "text": "HSK 4 by June 2027\n\nThirty minutes a day: cards, listening and reading, then speaking. First, a 10-minute placement finds what you already know.\n\nStart placement",
+ "controls": 1,
+ "primary": {
+  "label": "Start placement",
+  "top": 252,
+  "rank": 0
+ },
+ "viewport": {
+  "w": 1100,
+  "h": 900
+ },
+ "page_h": 900,
+ "overflow_x": false
+}

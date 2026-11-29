@@ -6,6 +6,7 @@ import { get, post } from './api.js';
 import { speak, stopAudio } from './audio.js';
 import { Attempt, errorMessage, blobToBase64 } from './speech.js';
 import { h, kbd, toast, pct } from './ui.js';
+import { pinyin } from './pinyin.js';
 
 const PAUSE_MS = 1600;   // hands-free: send after this long with no new words while Chrome is still guessing (interim)
 const FINAL_PAUSE_MS = 700;  // ...or this long once Chrome has finalized everything heard (end of utterance)
@@ -54,19 +55,22 @@ export async function talkScreen(root, scope) {
     status.textContent = {
       loading: 'The tutor is getting ready…', ready: auto ? 'Your turn. Press Space or Talk to answer.' : 'Your turn: press Space, speak, press Space again to send.',
       starting: 'Starting the microphone…', recording: auto ? 'Listening… pause when you have finished.' : 'Listening… press Space to send.',
-      thinking: 'The tutor is thinking…', speaking: 'The tutor is speaking… (R replays, T shows the text)', done: '',
+      thinking: 'The tutor is thinking…', speaking: 'The tutor is speaking. R replays it, T shows the text.', done: '',
     }[state];
   };
   const set = s => { state = s; render(); };
 
   function tutorBubble(t) {
-    const text = h('p', { class: 'hanzi talk-text', hidden: !setting('text', false) }, t.reply);
-    const reveal = h('button', { class: 'small', onclick: () => { text.hidden = false; reveal.remove(); } }, 'Show text ', kbd('T'));
+    const veiled = !setting('text', false);
+    const text = h('p', { class: `hanzi talk-text${veiled ? ' veiled' : ''}`, 'aria-hidden': veiled ? 'true' : null, title: veiled ? 'Show text' : null }, t.reply);
+    const show = () => { text.classList.remove('veiled'); text.removeAttribute('aria-hidden'); text.removeAttribute('title'); reveal.remove(); };
+    text.addEventListener('click', show);
+    const reveal = h('button', { class: 'small', onclick: show }, 'Show text ', kbd('T'));
     const bubble = h('div', { class: 'bubble tutor' },
-      h('div', { class: 'row' }, h('button', { class: 'small', 'aria-label': 'Replay', onclick: () => play(t.reply) }, '▶'), text.hidden ? reveal : null),
+      h('div', { class: 'row' }, h('button', { class: 'small', 'aria-label': 'Replay', onclick: () => play(t.reply) }, '▶'), veiled ? reveal : null),
       text,
       t.new && t.new.length ? h('p', { class: 'muted' }, 'New: ', t.new.join(' ')) : null);
-    bubble.reveal = () => { text.hidden = false; reveal.remove(); };
+    bubble.reveal = show;
     tutorTurns.push(bubble);
     return bubble;
   }
@@ -174,7 +178,7 @@ export async function talkScreen(root, scope) {
       s.fixes.length ? h('div', {}, h('h3', {}, 'Better ways to say it'),
         h('ul', { class: 'fixes' }, s.fixes.map(f => h('li', {}, h('span', { class: 'hanzi muted' }, f.said), ' → ', h('span', { class: 'hanzi' }, f.fix))))) : h('p', { class: 'muted' }, 'No corrections this time.'),
       s.words.length ? h('div', {}, h('h3', {}, 'Words to learn'),
-        h('ul', { class: 'word-picks' }, boxes.map(({ w, box }) => h('li', {}, h('label', {}, box, ' ', h('span', { class: 'hanzi' }, w.w), ' ', h('span', { class: 'py' }, w.num), ' ', h('span', { class: 'muted' }, w.en))))),
+        h('ul', { class: 'word-picks' }, boxes.map(({ w, box }) => h('li', {}, h('label', {}, box, ' ', h('span', { class: 'hanzi' }, w.w), ' ', pinyin(w.num), ' ', h('span', { class: 'muted gloss' }, w.en))))),
         addBtn) : null,
       h('div', { class: 'row end' }, h('a', { class: 'button', href: '#/talk' }, 'Another conversation'), h('a', { class: 'button primary', href: '#/home' }, 'Home'))));
   }

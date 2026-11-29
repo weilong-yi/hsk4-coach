@@ -11,11 +11,11 @@ The learner sees today's three rings, a streak with freezes and a four-week cale
 - `mom-plan` the Plan form (time, cue, `Save plan`) renders `If it's 19:30 after dinner at my desk, I study.`; `Edit` reopens it and `Cancel` closes it unchanged. Saving writes `com.hsk4coach.reminder.plist` with that hour and minute.
 - `mom-reminder` `python -m app.reminder --notify --print --db <db>` prints `notify: <cue>: time for Chinese (http://localhost:8766)` when today's minimum is unmet, otherwise `no reminder: …`.
 - `mom-cap` after `momentum.max_reviews_per_day` card reviews in a study day the cards block shows `Today's reviews are done; N more are spread over the next days.` (just `Today's reviews are done.` with no backlog), and Home's `Reviews due` tile shows only what fits under the cap, with `N more spread over the next days`.
-- `mom-stats` `#/stats` tiles `Streak`, `Minimum met, last 7 days`, `Minimum met, last 28 days`; `tools/weekly.py` prints a `**Momentum**` line.
+- `mom-stats` `#/stats` (Progress) `.stat` rows `Streak`, `Minimum met, last 7 days`, `Minimum met, last 28 days`; `tools/weekly.py` prints a `**Momentum**` line.
 
 ## How to get to it (user POV)
 
-- `#/home` after a placement; `5-minute session` beside `Start 30-minute session`.
+- `#/home` after a placement; `5-minute session` beside `Start today's session`.
 - `#/stats`, and `.venv/bin/python tools/weekly.py` in a terminal.
 
 ## Driving it

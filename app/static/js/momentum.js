@@ -39,10 +39,24 @@ export function ringsView(rings) {
   return root;
 }
 
+// Home's compact rings: a small ring per activity with "28 of 20 cards" beside it.
+const UNIT = { cards: 'cards', listen: 'sentences', speak: 'recordings' };
+export function ringRow(rings) {
+  const R = 13, W = 5, C = 2 * Math.PI * R;
+  return h('div', { class: 'ring-row', role: 'img', 'aria-label': `Today: ${rings.map(r => `${r.count} of ${r.target} ${UNIT[r.id]}`).join(', ')}` },
+    rings.map(r => h('span', { class: 'mini-ring', 'data-ring': `${r.label} ${r.count}/${r.target}`, title: `${r.label}: ${r.minimum} count towards today` },
+      svg('svg', { viewBox: '0 0 36 36', width: 30, height: 30 },
+        svg('circle', { cx: 18, cy: 18, r: R, fill: 'none', stroke: 'var(--line)', 'stroke-width': W }),
+        r.count ? svg('circle', { cx: 18, cy: 18, r: R, fill: 'none', stroke: COLOR[r.id], 'stroke-width': W, 'stroke-linecap': 'round',
+          'stroke-dasharray': `${C * Math.min(1, r.fill)} ${C}`, transform: 'rotate(-90 18 18)' }) : ''),
+      h('span', {}, h('b', {}, r.count), ` of ${r.target} ${UNIT[r.id]}`))));
+}
+
 export function freezeText(m) {
-  const held = m.freezes ? `${plural(m.freezes, ['freeze', 'freezes'])} saved` : 'No freezes saved yet';
-  if (m.next_freeze_in == null) return `${held}, the most you can hold`;
-  return `${held} · ${m.freezes ? 'next' : 'first'} one after ${plural(m.next_freeze_in, ['more day', 'more days'])} in a row`;
+  if (m.next_freeze_in == null) return `${plural(m.freezes, ['freeze', 'freezes'])} saved, the most you can hold.`;
+  const days = plural(m.next_freeze_in, ['more day', 'more days']);
+  return m.freezes ? `${plural(m.freezes, ['freeze', 'freezes'])} saved. The next one comes after ${days} in a row.`
+    : `No freezes yet. You earn one after ${days} in a row.`;
 }
 
 export const streakText = m => (m.streak ? `${m.streak}-day streak` : 'No streak yet');
@@ -80,9 +94,7 @@ export function calendarStrip(days) {
   return h('div', { class: 'calendar' },
     h('div', { class: 'weeks', role: 'list', 'aria-label': 'Study days by week' }, weeks.map(k => h('div', { class: 'week' },
       h('div', { class: 'days' }, cells.slice(k, k + 7).map(cell)),
-      h('div', { class: 'week-label' }, label(cells[k].date))))),
-    h('div', { class: 'cal-legend' }, ['met', 'frozen', 'missed', 'pending', 'future'].map(s =>
-      h('span', {}, h('span', { class: `day ${s}${s === 'pending' ? ' today' : ''}` }), s === 'frozen' ? 'Frozen' : STATUS[s]))));
+      h('div', { class: 'week-label' }, label(cells[k].date))))));
 }
 
 const sentence = cue => cue.replace(/[.!,;:\s]+$/, '').replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase());
@@ -93,7 +105,7 @@ export function planView(m) {
   const box = h('div', { class: 'plan' });
   let reminderOn = m.reminder;
   const show = (plan, note) => box.replaceChildren(...[
-    h('div', { class: 'plan-line' }, h('span', { class: 'plan-label' }, 'Plan'), h('span', { class: 'if-then' }, ifThen(plan)),
+    h('div', { class: 'plan-line' }, h('span', { class: 'plan-label' }, 'Your plan'), h('span', { class: 'if-then' }, ifThen(plan)),
       h('button', { class: 'link', onclick: () => edit(plan, true) }, 'Edit')),
     reminderOn && h('p', { class: 'muted' }, `A reminder shows at ${plan.time} on this Mac if today's minimum isn't met.`),
     note].filter(Boolean));
@@ -108,7 +120,7 @@ export function planView(m) {
       show(r.plan, r.reminder && r.reminder.error && h('p', { class: 'warn' }, `Plan saved, but the reminder could not be set: ${r.reminder.error}`));
     };
     box.replaceChildren(h('form', { class: 'plan-form', onsubmit: save },
-      h('span', { class: 'plan-label' }, 'Plan'),
+      h('span', { class: 'plan-label' }, 'Your plan'),
       h('span', {}, "If it's"), time, cue, h('span', {}, ', I study.'),
       h('button', { type: 'submit', class: 'small' }, 'Save plan'),
       plan ? h('button', { type: 'button', class: 'link', onclick: () => show(plan) }, 'Cancel')

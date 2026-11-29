@@ -14,7 +14,7 @@ A first-time learner takes a ten-minute placement test and gets a starting profi
 ## How to get to it (user POV)
 
 - `#/home` on a fresh DB shows `Start placement`.
-- After a placement, `Retake placement` on `#/home` (link to `#/placement`) runs it again.
+- After a placement, `Retake placement` at the bottom of Progress (`#/stats`, link to `#/placement`) runs it again.
 
 ## Driving it with verify.py
 
@@ -25,7 +25,7 @@ Preconditions:
 - **Start.** Choose `Start placement`, then Enter on `Placement test (about 10 minutes)`. `POST /api/placement/start` returns the item lists.
 - **Vocab and spot check.** Press `y`/`n` per word (the counter reads `i / N`), then `1-4` and Enter for each `Quick check: what does this word mean?`.
 - **Listening, tones, reading.** Enter past each section heading (`Listening`, `Tones`, `Timed reading`), answer with `1-4` (tones: one digit per syllable), Enter to advance.
-- **Profile.** Heading `Your starting profile` with per-level bars and four score tiles.
+- **Profile.** Heading `Your starting profile` with per-level bars and four labelled scores (`.tile`).
 - **Run it.** `V drive <RUN> placement`. Screenshots `01-home-first-run` … `09-placement-results`.
 - **Proof.** In `verify-runs/<RUN>/placement.json`, `after.events` gains `placement_vocab` (~100), `placement_listen` (10), `placement_tone` (12), `placement_read` (~4); `after.placement.levels` is set; `after.known` and `after.cards` are non-zero. Measured on 2026-11-25: 673 known, 1,277 cards.
 

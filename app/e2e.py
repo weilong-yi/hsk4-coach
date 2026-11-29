@@ -31,6 +31,9 @@ TIMESCALE = 30
 URL = f"http://localhost:{PORT}/?timescale={TIMESCALE}"
 
 TRACK_STREAMS = """
+window.__played = 0;  // audio elements that actually started playing (waited on instead of a fixed delay)
+const origPlay = HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play = function () { this.addEventListener('playing', () => { window.__played++; }, { once: true }); return origPlay.call(this); };
 window.__streams = [];
 const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
 navigator.mediaDevices.getUserMedia = async c => { const s = await orig(c); window.__streams.push(s); return s; };
@@ -53,8 +56,32 @@ FAKE_RECOGNITION = """finals => {
 }"""
 
 
+# What tools/ui_check.py reads next to each screenshot: the visible text, how many controls compete for attention,
+# and where the primary action sits.
+SCREEN_FACTS = """() => {
+  const main = document.getElementById('main');
+  // Dictionary text (glosses, translations, answer options) is data, not app copy: ui_check.py reads only the copy.
+  const copy = main.cloneNode(true);
+  copy.querySelectorAll('.gloss, .meaning, .translation, .choice').forEach(el => el.remove());
+  const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+  const controls = [...main.querySelectorAll('button, a.button, a.chip, input, select, summary')].filter(visible);
+  const primary = [...main.querySelectorAll('.primary')].filter(visible)[0];
+  const r = primary && primary.getBoundingClientRect();
+  document.body.append(copy); copy.style.cssText = 'position:absolute;left:-9999px;top:0;width:900px';
+  const text = copy.innerText; copy.remove();
+  return { text, controls: controls.length,
+           primary: primary ? { label: primary.innerText.trim(), top: Math.round(r.top + scrollY), rank: controls.indexOf(primary) } : null,
+           viewport: { w: innerWidth, h: innerHeight }, page_h: document.documentElement.scrollHeight,
+           overflow_x: document.documentElement.scrollWidth > innerWidth };
+}"""
+
+
 def shot(page, name, full=False):
     page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=full)
+    try:
+        (SHOTS / f"{name}.json").write_text(json.dumps(page.evaluate(SCREEN_FACTS), ensure_ascii=False, indent=1))
+    except Exception as e:  # a screen mid-navigation still gets its screenshot
+        print("  no screen facts for", name, e)
     print("  screenshot", name)
 
 
@@ -264,7 +291,9 @@ def session(page):
 
 
 def momentum_text(page):
-    return {"rings": page.locator(".rings .ring-label").all_text_contents(), "streak": page.locator(".streak-n").inner_text(),
+    rings = page.locator(".rings .ring-label").all_text_contents() or \
+        page.locator("[data-ring]").evaluate_all("els => els.map(e => e.dataset.ring)")  # Home's compact rings
+    return {"rings": rings, "streak": page.locator(".streak-n").inner_text(),
             "freezes": page.locator(".freezes").inner_text(), "minimum": page.locator(".minimum").inner_text()}
 
 
@@ -274,7 +303,7 @@ def quick_session(page, ratings=12, easy=3):
     and what it saw."""
     fails = []
     page.goto(URL.replace(f"timescale={TIMESCALE}", "timescale=10") + "#/home")  # 30 s of block time for 12 cards
-    expect(page.get_by_role("heading", name="Today")).to_be_visible()
+    expect(page.locator(".today-head")).to_be_visible()
     before = momentum_text(page)
     with page.expect_response("**/api/session/start") as r:
         page.get_by_role("link", name="5-minute session").click()
@@ -283,8 +312,12 @@ def quick_session(page, ratings=12, easy=3):
     page.keyboard.press("Enter")
     easy_words, new_words = [], []
     for n in range(ratings):
+        played = page.evaluate("window.__played")
         expect(page.locator(".card.front")).to_be_visible()
-        page.wait_for_timeout(400)  # let the word start playing, as a learner would; card events log the voice heard
+        try:  # let the word start playing, as a learner would; card events log the voice heard
+            page.wait_for_function(f"() => window.__played > {played}", timeout=4000)
+        except Exception:
+            pass  # a slow voice service still leaves the card answerable; the voice check counts these
         page.keyboard.press("Space")
         back = page.locator(".card.back")
         expect(back).to_be_visible()
@@ -304,7 +337,7 @@ def quick_session(page, ratings=12, easy=3):
             "new": page.locator(".progress-item", has_text="New words").inner_text(),
             "tiles": page.locator(".tile .label").all_inner_texts()}
     page.goto(URL + "#/home")  # back to the run's timescale for the full session
-    expect(page.get_by_role("heading", name="Today")).to_be_visible()
+    expect(page.locator(".today-head")).to_be_visible()
     after = momentum_text(page)
     plan_text = page.locator(".plan").inner_text()
     today_cell = page.locator(".calendar .weeks .day.today").get_attribute("class")
@@ -393,17 +426,17 @@ def history_journey(browser, db_path, tmp):
     try:
         wait_port(port)
         page.goto(url + "#/home")
-        expect(page.get_by_role("heading", name="Today")).to_be_visible()
+        expect(page.locator(".today-head")).to_be_visible()
         seen = momentum_text(page)
         cells = Counter(c.split()[1] for c in page.locator(".calendar .weeks .day").evaluate_all("els => els.map(e => e.className)"))
         ahead = 6 - today.weekday()
         want = {"none": 7 - ahead, "met": 19, "missed": 1, "frozen": 1, **({"future": ahead} if ahead else {})}
         if dict(cells) != want:
             fails.append(f"calendar cells {dict(cells)}, expected {want}")
-        if seen["streak"] != "16-day streak" or seen["freezes"] != "1 freeze saved · next one after 5 more days in a row":
+        if seen["streak"] != "16-day streak" or seen["freezes"] != "1 freeze saved. The next one comes after 5 more days in a row.":
             fails.append(f"seeded streak: {seen}")
-        due_tile = page.locator(".tile", has_text="Reviews due").inner_text()
-        if due_tile != f"Reviews due\n3\n{backlog - 3} more spread over the next days":
+        due_tile = page.locator(".today-head").inner_text() + " / " + page.locator(".today-sub").inner_text()
+        if not due_tile.startswith("3 reviews") or f"{backlog - 3} more reviews wait for the next days." not in due_tile:
             fails.append(f"reviews due with {backlog} overdue and 3 left under the cap: {due_tile!r}")
 
         page.locator(".plan input[name=time]").fill("07:15")
@@ -591,7 +624,7 @@ def resume_journey(browser, page, db_path):
             p.wait_for_timeout(300)
 
     page.goto(url + "#/home")
-    expect(session_link(page)).to_have_text(re.compile(r"Start \d+-minute session"))
+    expect(session_link(page)).to_have_text("Start today's session")
     session_link(page).click()
     expect(page.get_by_role("heading", name="Cards · 8 minutes")).to_be_visible()
     page.keyboard.press("Enter")
@@ -602,7 +635,8 @@ def resume_journey(browser, page, db_path):
     page.wait_for_timeout(1500)
 
     page.locator("a[data-route=home]").click()  # 1. click away
-    expect(session_link(page)).to_have_text("Resume session · Listen & read")
+    expect(session_link(page)).to_have_text("Resume session")
+    expect(page.locator(".today-sub")).to_contain_text("Listen & read is next.")
     shot(page, "26-home-resume-offered")
     session_link(page).click()
     expect(page.get_by_text("Resuming where you left off")).to_be_visible()
@@ -699,7 +733,7 @@ def check_db(db_path, reading):
 
 def main():
     SHOTS.mkdir(exist_ok=True)
-    for old in SHOTS.glob("*.png"):
+    for old in [*SHOTS.glob("*.png"), *SHOTS.glob("*.json")]:
         old.unlink()
     tmp = Path(tempfile.mkdtemp(prefix="hsk4-e2e-"))
     real_agent = (REAL_AGENT.exists(), REAL_AGENT.exists() and REAL_AGENT.stat().st_mtime)
@@ -735,13 +769,13 @@ def main():
             print("stats")
             page.goto(URL + "#/stats")
             expect(page.get_by_role("heading", name="Progress")).to_be_visible()
-            streak_tile = page.locator(".tile", has_text="Streak").inner_text()
-            share_tile = page.locator(".tile", has_text="Minimum met, last 7 days").inner_text()
+            streak_tile = page.locator(".stat", has_text="Streak").inner_text()
+            share_tile = page.locator(".stat", has_text="Minimum met, last 7 days").inner_text()
             page.wait_for_timeout(500)
             page.locator("figure .viz").first.hover(position={"x": 600, "y": 100})
             shot(page, "24-stats", full=True)
             page.goto(URL + "#/home")
-            expect(page.get_by_role("heading", name="Today")).to_be_visible()
+            expect(page.locator(".today-head")).to_be_visible()
             shot(page, "25-home-after-session")
             print("graph")
             graph_fail, graph = graph_journey(page)
@@ -772,8 +806,11 @@ def main():
             failures.append(f"weekly.py failed: {weekly.stderr[-500:]}")
         if "**Momentum** 1-day streak, 0 freezes saved. **Minimum met** 1 of 1 days in the last 7 (100%)" not in weekly.stdout:
             failures.append("weekly.py momentum line missing or wrong")
-        if not streak_tile.startswith("Streak\n1 day") or not share_tile.startswith("Minimum met, last 7 days\n1 of 1 days"):
+        if not streak_tile.startswith("Streak\n1 day") or not share_tile.startswith("Minimum met, last 7 days\n1 of 1\n100% of days"):
             failures.append(f"stats momentum tiles: {streak_tile!r} {share_tile!r}")
+        ui = subprocess.run([sys.executable, str(ROOT / "tools" / "ui_check.py"), str(SHOTS)], capture_output=True, text=True, cwd=ROOT)
+        if ui.returncode:  # copy rules (no ISO dates, jargon, '1 days', dashes...) and token contrast, on every screen
+            failures.append("tools/ui_check.py: " + "; ".join(l.strip() for l in ui.stdout.splitlines() if ": " in l and not l.startswith("app/"))[:600])
         if REAL_AGENT.exists() != real_agent[0] or (REAL_AGENT.exists() and REAL_AGENT.stat().st_mtime != real_agent[1]):
             failures.append(f"{REAL_AGENT} changed during the run")
         if not tts or tts.count(200) < 0.9 * len(tts):

@@ -1,0 +1,15 @@
+{
+ "text": "Placement · 4/4 · Reading\n1 / 3\n\nWhich of these did the text say?\n\nNext\nEnter",
+ "controls": 5,
+ "primary": {
+  "label": "Next\nEnter",
+  "top": 411,
+  "rank": 4
+ },
+ "viewport": {
+  "w": 1100,
+  "h": 900
+ },
+ "page_h": 900,
+ "overflow_x": false
+}

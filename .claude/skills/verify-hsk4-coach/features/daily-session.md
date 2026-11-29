@@ -13,7 +13,7 @@ The learner runs one timed 30-minute session. The first two blocks are FSRS flas
 
 ## How to get to it (user POV)
 
-- `Start 30-minute session` on `#/home`, or `Start today's session` on the placement results. Both are the primary link to `#/session`.
+- `Start today's session` on `#/home` or on the placement results. Both are the primary link to `#/session`.
 - `#/session` from the nav.
 
 ## Driving it with verify.py

@@ -171,13 +171,13 @@ function results(root, p) {
       h('span', {}, `HSK ${l}`),
       h('div', { class: 'meter' }, h('div', { style: `width:${lv[l].corrected * 100}%` })),
       h('span', {}, `${pct(lv[l].corrected)} ${lv[l].corrected >= 0.9 ? '· known' : lv[l].corrected > 0 ? '· partial' : ''}`)))),
-    h('p', { class: 'muted' }, `Yes to ${p.false_alarm.claimed} of ${p.false_alarm.n} made-up words (false-alarm rate ${pct(p.false_alarm.rate)}), subtracted from each level's hit rate. `,
-      `Spot check: ${p.spot.correct}/${p.spot.n} meanings right${p.spot.missed.length ? `; ${p.spot.missed.join('、')} went to your cards` : ''}.`),
+    h('p', { class: 'muted' }, `You said yes to ${p.false_alarm.claimed} of ${p.false_alarm.n} made-up words, so ${pct(p.false_alarm.rate)} was taken off each level. `,
+      `Quick check: ${p.spot.correct} of ${p.spot.n} meanings right${p.spot.missed.length ? `; ${p.spot.missed.join('、')} went to your cards` : ''}.`),
     h('div', { class: 'tiles' },
-      tile('Words known', p.known_count, `${p.queued_count} queued as new cards`),
-      tile('Listening', `${p.listen.correct}/${p.listen.n}`, 'sentence meanings'),
-      tile('Tones', `${p.tone.correct}/${p.tone.n}`, [1, 2, 3, 4].map(t => `T${t} ${p.tone.by_tone[t][0]}/${p.tone.by_tone[t][1]}`).join(' · ')),
-      tile('Reading', p.read.cpm ? `${p.read.cpm} cpm` : '–', `${p.read.correct}/${p.read.n_questions} questions`)),
+      tile('Words known', p.known_count, `${p.queued_count} more to learn as cards`),
+      tile('Listening', `${p.listen.correct} of ${p.listen.n}`, 'sentences understood'),
+      tile('Tones', `${p.tone.correct} of ${p.tone.n}`, [1, 2, 3, 4].map(t => `T${t} ${p.tone.by_tone[t][0]}/${p.tone.by_tone[t][1]}`).join(' · ')),
+      tile('Reading', p.read.cpm ? `${p.read.cpm} a minute` : 'not timed', `characters; ${p.read.correct} of ${p.read.n_questions} questions right`)),
     h('div', { class: 'row end' }, h('a', { class: 'button primary', href: '#/session' }, "Start today's session"))));
 }
 
@@ -206,7 +206,7 @@ export async function readingScreen(root, scope) {
   const b = await post('/api/reading/start');
   const r = await readingTest(scope, root, b.session_id, b);
   root.replaceChildren(h('section', { class: 'panel' }, h('h1', {}, 'Reading check saved'),
-    h('div', { class: 'tiles' }, tile('Speed', `${r.cpm} cpm`, `${b.chars} characters`), tile('Comprehension', `${r.right}/${r.n}`, 'questions')),
-    h('div', { class: 'row end' }, h('a', { class: 'button', href: '#/stats' }, 'See stats'), h('a', { class: 'button primary', href: '#/home' }, 'Home'))));
+    h('div', { class: 'tiles' }, tile('Speed', `${r.cpm} a minute`, `characters, over ${b.chars}`), tile('Questions right', `${r.right} of ${r.n}`, 'about the text')),
+    h('div', { class: 'row end' }, h('a', { class: 'button', href: '#/stats' }, 'See progress'), h('a', { class: 'button primary', href: '#/home' }, 'Home'))));
 }
 

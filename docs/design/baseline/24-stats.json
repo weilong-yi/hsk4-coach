@@ -1,0 +1,11 @@
+{
+ "text": "Progress\nWords started\n682 / 1950\n672 from placement, 10 as cards\nSolid\n672\nknown at placement or mature (stability ≥ 21 days)\nPace needed\n6.85 / day\n185 days to 2027-06-01\nRecent pace\n10 / day\non track for 2027-04-04\nStreak\n1 day\nNo freezes saved yet · first one after 6 more days in a row\nMinimum met, last 7 days\n1 of 1 days\n100%, counted from your first study day\nMinimum met, last 28 days\n1 of 1 days\n100%, counted from your first study day\nMinutes per block\nlast 28 days, on each block's timer from start to end\nCards\nListen & read\nSpeak\n0\n10\n20\n30\n40\n11/1\n11/4\n11/7\n11/10\n11/13\n11/16\n11/19\n11/22\n11/25\n11/28\nTable\nCards reviewed\nper day, last 28 days\n0\n10\n20\n30\n40\n11/1\n11/4\n11/7\n11/10\n11/13\n11/16\n11/19\n11/22\n11/25\n11/28\nTable\nCalibration: recall vs FSRS prediction\n0 reviews of cards in the Review state, binned by FSRS-predicted recall at review time. 28 same-day learning-step reviews are left out: FSRS counts whole days, so it predicts 100% for them.\nPredicted retrievability\tReviews\tMean predicted\tActually recalled\n0.00-0.50\t0\t–\t–\n0.50-0.70\t0\t–\t–\n0.70-0.80\t0\t–\t–\n0.80-0.90\t0\t–\t–\n0.90-0.95\t0\t–\t–\n0.95-1.00\t0\t–\t–\nListening understood\nshare of sentences marked understood before seeing the text\n0%\n25%\n50%\n75%\n100%\n11/1\n11/4\n11/7\n11/10\n11/13\n11/16\n11/19\n11/22\n11/25\n11/28\nTable\nShadowing: understood\nshare of the target sentence speech recognition understood, matched on toned pinyin (not a tone check)\n0%\n25%\n50%\n75%\n100%\n11/1\n11/4\n11/7\n11/10\n11/13\n11/16\n11/19\n11/22\n11/25\n11/28\nTable\nReading speed\ntimed reads from placement and reading checks, characters per minute\n0\n2000\n4000\n6000\n8000\n11-28\n11-28\nTable\n11/22\n0 Cards\n0 Listen & read\n0 Speak",
+ "controls": 5,
+ "primary": null,
+ "viewport": {
+  "w": 1100,
+  "h": 900
+ },
+ "page_h": 2541,
+ "overflow_x": false
+}

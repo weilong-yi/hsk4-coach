@@ -1,4 +1,4 @@
-# Stats and weekly report
+# Progress and weekly report
 
 The learner checks progress: minutes per block per day, reviews, recall calibration against FSRS predictions, listening understood rate, shadow match trend, reading speed, and words known against the 1,950-word target by 2027-06-01. The same numbers are available as Markdown from `tools/weekly.py`.
 
@@ -6,12 +6,13 @@ The learner checks progress: minutes per block per day, reviews, recall calibrat
 
 - `stats-page` `#/stats` renders all sections, empty states included.
 - `stats-pace` words known vs target, with the pace needed per day.
+- `stats-checks` `Reading check` and `Retake placement` sit under `Check your level` at the bottom.
 - `stats-momentum` streak, freezes and the share of days the minimum was met (7 and 28 days); see [momentum](./momentum.md).
 - `stats-weekly` `tools/weekly.py --db <path> [--days N]` prints the report.
 
 ## How to get to it (user POV)
 
-- `Stats` in the nav (`#/stats`).
+- `Progress` in the nav (`#/stats`; the route keeps its old name).
 - Terminal: `.venv/bin/python tools/weekly.py`.
 
 ## Driving it with verify.py

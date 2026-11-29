@@ -28,11 +28,11 @@ The first time you open the app, Home shows **Start placement**. The test decide
 
 Answer honestly. Saying yes to a word you only half know marks it as known and you will never review it. If you are unsure, say no; the app will teach it.
 
-At the end, **Your starting profile** shows your estimate for each HSK level, words known, and your listening, tone and reading scores. You can take it again later with **Retake placement** on Home.
+At the end, **Your starting profile** shows your estimate for each HSK level, words known, and your listening, tone and reading scores. You can take it again later with **Retake placement** at the bottom of **Progress**.
 
 ## 2. Do the daily session (30 minutes)
 
-Click **Start 30-minute session** on Home. The session has three timed blocks. Each block has its own timer at the top right; when it reaches zero, finish the current item and the next block starts. **Skip block →** moves on early.
+Click **Start today's session** on Home. The headline above it says what today holds, such as "15 reviews and 8 new words today". The session has three timed blocks. Each block has its own timer at the top right; when it reaches zero, finish the current item and the next block starts. **Skip block →** moves on early.
 
 ### Cards (8 minutes)
 
@@ -81,7 +81,7 @@ The first time, the browser asks for microphone access; allow it. In Chrome, you
 
 ### Leaving in the middle
 
-You can click Home or Stats, reload, or close the tab. Your session is kept. Home will show **Resume session · *block name***, and the block continues with its remaining time and your earlier answers. A session older than 12 hours starts fresh.
+You can click Home or Progress, reload, or close the tab. Your session is kept. While you are in a session, the top bar shows **Session**. Home will say **Pick up where you left off**, name the block that is next, and show **Resume session**; the block continues with its remaining time and your earlier answers. A session older than 12 hours starts fresh.
 
 ## 3. Keep showing up: the 5-minute minimum, rings and streak
 
@@ -94,7 +94,7 @@ A short day still counts. The top of Home shows today's three rings:
 | Speak | shadowing attempts with a saved recording | 5 | 3 |
 
 - **Today's minimum** is met as soon as any one ring is half full: its arc reaches the small tick. Below the streak, Home says what would do it, for example "10 cards would count today", or "Today's minimum is met."
-- **5-minute session** (next to **Start 30-minute session** on Home) is one 5-minute cards block, enough for the 10 cards that meet the minimum. It is a session of its own: your 30-minute session is still there to start or resume.
+- **5-minute session** (next to **Start today's session** on Home) is one 5-minute cards block, enough for the 10 cards that meet the minimum. It is a session of its own: your 30-minute session is still there to start or resume.
 - **A study day starts at 4 a.m.** Studying at 1:30 at night counts for the day before.
 - **Streak** is the number of days you met the minimum. It is plain counting: no points, nothing to buy.
 - **Freezes.** Seven met days in a row earn a freeze, and you can keep two. A missed day uses a freeze: the day shows as frozen and the streak carries on. With no freeze left, the streak starts again at 0. Today never breaks your streak; it joins once you meet the minimum.
@@ -126,9 +126,9 @@ Saving the plan also sets a reminder on this Mac. At that time each day it shows
 
 ## 4. Check your progress
 
-- **Home** shows today's rings, streak and calendar, reviews due today, new words today, words started out of 1,950, and the pace you need per day to reach 1,950 by 1 June 2027.
-- **Stats** shows your streak and freezes, the share of days you met the minimum over the last 7 and 28 days, minutes per block per day, how often you recalled cards compared with what the scheduler predicted, your listening "understood" rate, your speaking trend, and your reading speed.
-- **Reading check** on Home runs another timed read, to track reading speed over time.
+- **Home** shows what today holds, your streak and calendar, today's rings, words started out of 1,950, and how many new words a day reach 1,950 by 1 June 2027.
+- **Progress** (top bar) shows your words and pace in plain sentences, your streak and freezes, the share of days you met the minimum over the last 7 and 28 days, minutes studied per day, cards reviewed, whether the review schedule matches your memory (after 20 reviews of older cards), your listening and speaking trends, and your reading speed.
+- **Reading check**, at the bottom of Progress, runs another timed read to track reading speed over time.
 - For a text report of the last week, streak and days met included: `.venv/bin/python tools/weekly.py` (add `--days 30` for a month).
 
 ## 5. Have a conversation

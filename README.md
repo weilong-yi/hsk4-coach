@@ -8,7 +8,7 @@ A local study app for passing the new-format HSK 4 (HSK 3.0, 2025 syllabus, 1,95
 - **Speaking scores** that measure whether you were understood, accept homophones and Beijing erhua, and never claim to judge tones.
 - **Conversation**: a spoken tutor for everyday situations that keeps to the words you know, corrects you by recasting, and turns new words into cards. It uses Gemini through Antigravity CLI on your Google account, with local Qwen through Ollama as the offline fallback.
 - **Showing up**: a 5-minute session that counts as a study day, three daily rings, a streak with freezes instead of resets, an if-then plan with a macOS reminder, and session feedback built from real progress. Reviews cap at 60 a day, so a comeback after a break stays a normal-sized session.
-- **Progress**: stats page, weekly report with streak and days met, and the pace needed to reach 1,950 words by 1 June 2027.
+- **Progress**: a progress page, weekly report with streak and days met, and the pace needed to reach 1,950 words by 1 June 2027.
 - **Graph page**: any word's characters, components and sound family as an interactive graph, coloured by what you know.
 - **Obsidian graph**: the same graph as linked notes in your Obsidian vault.
 

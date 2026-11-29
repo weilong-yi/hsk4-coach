@@ -1,0 +1,15 @@
+{
+ "text": "Cards 5m\n4:37\nSkip block →\n\nToday's reviews are done; 7 more are spread over the next days.\n\nContinue\nEnter",
+ "controls": 2,
+ "primary": {
+  "label": "Continue\nEnter",
+  "top": 217,
+  "rank": 1
+ },
+ "viewport": {
+  "w": 1100,
+  "h": 900
+ },
+ "page_h": 900,
+ "overflow_x": false
+}

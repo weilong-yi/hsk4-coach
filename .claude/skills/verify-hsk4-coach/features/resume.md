@@ -1,10 +1,10 @@
 # Resume a session
 
-Leaving a daily session part-way (clicking Home or Stats, reloading, or closing the tab) keeps its progress. Coming back continues the same session: same block, the block timer where it stopped, and the running tally in the final summary.
+Leaving a daily session part-way (clicking Home or Progress, reloading, or closing the tab) keeps its progress. Coming back continues the same session: same block, the block timer where it stopped, and the running tally in the final summary.
 
 ## Sub-features
 
-- `resume-offer` home shows `Resume session · <block title>` instead of `Start N-minute session`.
+- `resume-offer` Home says `Pick up where you left off`, names the next block in `.today-sub` (`Listen & read is next.`), and the primary link reads `Resume session` instead of `Start today's session`.
 - `resume-note` the block intro says `Resuming where you left off: m:ss left in this block.` and the button reads `Resume <block>`.
 - `resume-timer` the timer continues from the time used; `block_ms` in events never resets within a session.
 - `resume-tally` the `Session complete` tiles count work from before the leave.

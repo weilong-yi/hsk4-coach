@@ -2,7 +2,7 @@ import { get, post, logEvent } from './api.js';
 import { playSentence, speak, mandarinVoice, playingSource, stopAudio, voicesReady } from './audio.js';
 import { pinyin } from './pinyin.js';
 import { Attempt, errorMessage, blobToBase64 } from './speech.js';
-import { h, step, BlockTimer, kbd, nextButton, elapsed, pct, toast } from './ui.js';
+import { h, step, BlockTimer, kbd, nextButton, elapsed, pct, toast, plural } from './ui.js';
 import { tile } from './placement.js';
 import { todayView, progressView } from './momentum.js';
 
@@ -68,10 +68,10 @@ function reviewCard(ctx, card) {
         h('div', { class: 'hanzi xl' }, card.w),
         pinyin(card.num, 'py lg'),
         h('p', { class: 'meaning' }, card.en),
-        card.alt.length ? h('p', { class: 'muted alt' }, 'Also read ', card.alt.map((a, i) => [i ? ' · ' : '', pinyin(a.num), ` ${a.en}`])) : null,
+        card.alt.length ? h('p', { class: 'muted alt gloss' }, 'Also read ', card.alt.map((a, i) => [i ? ' · ' : '', pinyin(a.num), ` ${a.en}`])) : null,
         card.example ? h('div', { class: 'example' },
           sentenceView(card.example, { highlight: card.w }),
-          h('p', { class: 'muted' }, card.example.en),
+          h('p', { class: 'muted gloss' }, card.example.en),
           h('button', { class: 'small', onclick: playExample }, '▶ Example ', kbd('E'))) : null,
         h('div', { class: 'ratings' }, ['Again', 'Hard', 'Good', 'Easy'].map((label, i) =>
           h('button', { class: `rate r${i + 1}`, onclick: () => rate(i + 1) },
@@ -129,7 +129,7 @@ function listenItem(ctx, s) {
       pop.replaceChildren(
         h('div', { class: 'row' }, h('span', { class: 'hanzi md' }, word), pinyin(info.num, 'py lg'),
           h('button', { class: 'small', onclick: () => speak(word) }, '▶')),
-        h('p', {}, info.en || 'No dictionary gloss.'),
+        h('p', { class: 'gloss' }, info.en || 'No dictionary gloss.'),
         h('p', { class: 'muted' }, info.lvl ? `HSK ${info.lvl}` : 'Not in HSK 1-4', info.added ? ' · added to your cards' : ''),
         info.lvl ? h('a', { class: 'graph-link', href: `#/graph/${encodeURIComponent(word)}`, target: '_blank', rel: 'noopener' }, 'Graph →') : null,
         ctx.obsidian && info.lvl ? h('a', { class: 'obsidian-link', href: obsidianUri(ctx.obsidian, word) }, 'Open in Obsidian →') : null);
@@ -263,7 +263,7 @@ function shadowItem(ctx, s) {
       result.replaceChildren(
         saved.marks
           ? h('div', { class: 'scored' }, h('div', { class: 'chars' }, [...saved.chars].map((ch, i) => h('span', { class: saved.marks[i] ? 'hit' : 'miss' }, ch))),
-            h('div', { class: 'score' }, pct(saved.score), h('span', { class: 'muted' }, ' understood by speech recognition (not a tone check)')))
+            h('div', { class: 'score' }, pct(saved.score), h('span', { class: 'muted' }, ' understood by speech recognition. Tones are not checked.')))
           : h('p', { class: 'warn' }, errorMessage(r.error)),
         h('div', { class: 'row' }, h('span', { class: 'muted' }, `Your recording (${saved.duration_s.toFixed(1)} s):`), h('audio', { controls: true, src: url })));
     }
@@ -275,7 +275,7 @@ function shadowItem(ctx, s) {
     st.keys({ ' ': () => hear(), s: () => hear(true), r: toggle });
     ctx.body.replaceChildren(h('div', { class: 'speak' },
       sentenceView(s),
-      h('p', { class: 'muted' }, s.en),
+      h('p', { class: 'muted gloss' }, s.en),
       h('div', { class: 'row center' },
         h('button', { class: 'play', onclick: () => hear() }, '▶ Hear it ', kbd('Space')),
         h('button', { class: 'small', onclick: () => hear(true) }, 'Slower ', kbd('S')),
@@ -347,7 +347,7 @@ export async function sessionScreen(root, scope) {
   const fb = await post('/api/session/summary', { session_id: s.session_id });
   root.replaceChildren(h('section', { class: 'panel' },
     h('h1', {}, 'Session complete'),
-    h('p', { class: 'muted' }, `${Math.round(elapsed(t0) / 60000)} minutes of real time.`),
+    h('p', { class: 'muted' }, `${plural(Math.max(1, Math.round(elapsed(t0) / 60000)), 'minute')} of study.`),
     todayView(fb, { gained: fb.met_now }),
     progressView(fb),
     h('div', { class: 'tiles' },
@@ -355,7 +355,7 @@ export async function sessionScreen(root, scope) {
       ran.has('listen') && tile('Listening', tally.listened, `${pct(tally.listened ? tally.understood / tally.listened : null)} understood`),
       ran.has('listen') && tile('Lookups', tally.lookups, 'words checked'),
       ran.has('speak') && tile('Shadowing', tally.attempts, scores.length ? `avg understood ${pct(scores.reduce((a, b) => a + b, 0) / scores.length)}` : 'no transcripts scored')),
-    h('div', { class: 'row end' }, h('a', { class: 'button', href: '#/stats' }, 'Stats'), h('a', { class: 'button primary', href: '#/home' }, 'Home'))));
+    h('div', { class: 'row end' }, h('a', { class: 'button', href: '#/stats' }, 'Progress'), h('a', { class: 'button primary', href: '#/home' }, 'Home'))));
 }
 
 const steps = (blocks, current) => h('ol', { class: 'steps' }, blocks.map((b, i) =>
