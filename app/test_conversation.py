@@ -39,6 +39,8 @@ def test_learner_words_are_allowed():
 def test_parse_reply_tolerates_noise():
     assert tutor.parse_reply('sure {"fix": "", "reply": "你好！"} ok') == {"fix": "", "reply": "你好！"}
     assert tutor.parse_reply("你好！")["reply"] == "你好！"
+    nested = json.dumps({"fix": "", "reply": '{"fix": "", "reply": "这里的鸡蛋汤很好喝。"}'}, ensure_ascii=False)
+    assert tutor.parse_reply(nested)["reply"] == "这里的鸡蛋汤很好喝。"  # seen from Gemini 4 Hydrogen
 
 
 def fake_backend(replies):

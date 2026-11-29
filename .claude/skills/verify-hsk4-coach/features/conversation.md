@@ -21,7 +21,7 @@ The learner picks a situation (weekend, restaurant, directions, taxi, hobbies, h
 
 Preconditions:
 
-- A tutor backend. The default is `codex` (`app/config.json` `conversation.backend`), which must be signed in (`codex login status`). The fallback is Ollama running with `qwen2.5:7b` pulled (`brew services start ollama`); check it with `curl -s localhost:11434/api/tags`.
+- A tutor backend. The default is `codex` (`app/config.json` `conversation.backend`), which must be signed in (`codex login status`). The fallbacks (`conversation.fallbacks`) are `agy` (Antigravity CLI at `~/.local/bin/agy`, signed in; check with `agy models`) and then Ollama with `qwen2.5:7b` pulled (`brew services start ollama`; check with `curl -s localhost:11434/api/tags`).
 - Placement done, so the learner has known words. With an empty DB every reply is "unknown" and is rewritten twice.
 
 Steps:

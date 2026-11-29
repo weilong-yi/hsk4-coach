@@ -146,7 +146,7 @@ What to know:
 - The tutor keeps to the words you know (your known words and cards), plus one or two you're learning. If it uses a harder word, it rewrites the reply before you hear it.
 - Beijing speech is fine: 这儿, 那儿, 一会儿 and 玩儿 are correct, and the tutor uses them too.
 - Each reply takes about 4–5 seconds: the tutor writes it, then Yunxi speaks it.
-- The tutor runs through Codex on your ChatGPT plan, so your words go to OpenAI and use that plan's limits. If Codex is unreachable, the app uses a local model (Qwen through Ollama). That model needs no internet, but its corrections are less reliable.
+- The tutor runs through Codex on your ChatGPT plan, so your words go to OpenAI and use that plan's limits. If Codex is unreachable, the app uses Gemini through Antigravity CLI on your Google subscription, which takes about 7 s per reply. Failing that, it uses a local model (Qwen through Ollama). That model needs no internet, but its corrections are less reliable. Codex was chosen because it scored best with all three judges and was the fastest (`data/exp_tutor.md`).
 - Reloading the page continues the same conversation. Your recordings are saved in `data/recordings/`.
 
 ## 6. Explore the graph
@@ -201,6 +201,6 @@ Everything you have done is in `data/study.db`, and your recordings are in `data
 | Page does not load | Make sure the terminal running the app is still open, and that you are on `http://localhost:8766`. |
 | "Address already in use" when starting | The app is already running in another terminal. Use that one, or close it first. |
 | No reminder at the plan's time | Run `.venv/bin/python -m app.reminder --notify --print`. If it prints a `notify:` line, allow notifications for Script Editor in System Settings → Notifications (macOS shows script notifications under that name). If it says the minimum is met, there is nothing to remind you of. |
-| "The tutor is not available" | Check that Codex is signed in (`codex login status`), or start the local model: `brew services start ollama`. |
+| "The tutor is not available" | Check that Codex is signed in (`codex login status`), that Antigravity is signed in (run `~/.local/bin/agy` once), or start the local model: `brew services start ollama`. |
 | Tutor replies are slow or odd | Codex may be at its plan limit; the app then uses the local model. Try again later for better corrections. |
 | Obsidian notes not updating | Run `.venv/bin/python -m app.obsidian` and read its output. It only syncs your real `data/study.db`. |

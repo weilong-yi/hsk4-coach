@@ -59,22 +59,25 @@ def summary(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", required=True)
-    ap.add_argument("--backends", default="ollama,codex")
+    ap.add_argument("--backends", default="ollama,codex", help="comma list; name:model picks a model, e.g. agy:gemini-3.8-flash-low")
+    ap.add_argument("--checked-only", action="store_true", help="skip the prompt-only condition")
+    ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
     c = corpus.load()
     vocab = vocab_from(a.db, c)
     print(f"known {len(vocab.known)}, targets {vocab.targets}")
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
     tutor.ollama_chat([{"role": "user", "content": "{}"}])  # load the model so the first turn is not a cold start
     results = {}
     for b in a.backends.split(","):
-        for checked in (False, True):
-            key = f"{b}-{'checked' if checked else 'prompt'}"
+        for checked in ((True,) if a.checked_only else (False, True)):
+            key = f"{b.replace(':', '-')}-{'checked' if checked else 'prompt'}"
             rows = run(b, checked, vocab)
-            (OUT / f"{key}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+            (out / f"{key}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
             results[key] = summary(rows)
             print(key, results[key], flush=True)
-    (OUT / "summary.json").write_text(json.dumps(results, indent=1))
+    (out / "summary.json").write_text(json.dumps(results, indent=1))
 
 
 if __name__ == "__main__":

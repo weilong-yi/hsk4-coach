@@ -1,0 +1,13 @@
+{
+ "codex-checked": {
+  "turns": 22,
+  "median_ms": 3855.0,
+  "p90_ms": 6734,
+  "unknown_rate": 0.026,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 4,
+  "mean_chars": 16.2,
+  "ends_with_question": 0.95
+ }
+}

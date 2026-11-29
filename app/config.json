@@ -41,6 +41,10 @@
   },
   "conversation": {
     "backend": "codex",
+    "fallbacks": [
+      "agy",
+      "ollama"
+    ],
     "checked": true
   }
 }

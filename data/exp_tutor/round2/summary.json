@@ -1,0 +1,35 @@
+{
+ "codex-checked": {
+  "turns": 22,
+  "median_ms": 3682.5,
+  "p90_ms": 4263,
+  "unknown_rate": 0.026,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 3,
+  "mean_chars": 15.1,
+  "ends_with_question": 1.0
+ },
+ "agy-gemini-3.8-flash-low-checked": {
+  "turns": 22,
+  "median_ms": 6970.5,
+  "p90_ms": 7708,
+  "unknown_rate": 0.029,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 3,
+  "mean_chars": 16.3,
+  "ends_with_question": 1.0
+ },
+ "agy-gemini-4-hydrogen-low-checked": {
+  "turns": 22,
+  "median_ms": 8706.5,
+  "p90_ms": 10140,
+  "unknown_rate": 0.005,
+  "off_list": 0,
+  "ok_share": 1.0,
+  "rewrites": 0,
+  "mean_chars": 18.1,
+  "ends_with_question": 0.95
+ }
+}

@@ -1,0 +1,334 @@
+[
+ {
+  "scenario": "weekend",
+  "learner": null,
+  "fix": "",
+  "reply": "你好！上个星期天你去哪儿玩儿了？",
+  "check": {
+   "tokens": 9,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 7014
+ },
+ {
+  "scenario": "weekend",
+  "learner": "你好！我很好，谢谢。",
+  "fix": "",
+  "reply": "不客气！上个星期天你做什么了？",
+  "check": {
+   "tokens": 8,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 7775
+ },
+ {
+  "scenario": "weekend",
+  "learner": "上个周末我去了公园，跟我的朋友。",
+  "fix": "上个周末我跟我的朋友去了公园。",
+  "reply": "你跟朋友去玩儿了！你们吃了什么？",
+  "check": {
+   "tokens": 10,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 7957
+ },
+ {
+  "scenario": "weekend",
+  "learner": "我们在公园走路，然后吃饭了。",
+  "fix": "",
+  "reply": "太好了！下个星期天你想去哪儿玩儿？",
+  "check": {
+   "tokens": 8,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 9398
+ },
+ {
+  "scenario": "weekend",
+  "learner": "我们吃了北京烤鸭，很好吃的。",
+  "fix": "",
+  "reply": "那儿的服务怎么样？下个星期天你想跟谁去哪儿玩儿？",
+  "check": {
+   "tokens": 13,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8419
+ },
+ {
+  "scenario": "weekend",
+  "learner": "天气很好，不太冷。",
+  "fix": "",
+  "reply": "天气真不错！下个星期天你想去哪儿玩儿？",
+  "check": {
+   "tokens": 9,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 9466
+ },
+ {
+  "scenario": "weekend",
+  "learner": "下个周末我想去看电影。",
+  "fix": "",
+  "reply": "太好了！你跟谁去看电影？你们想看什么电影？",
+  "check": {
+   "tokens": 12,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 9247
+ },
+ {
+  "scenario": "weekend",
+  "learner": "我喜欢看美国电影，也看中国电影。",
+  "fix": "",
+  "reply": "你跟谁一起去？电影院附近有什么好吃的？",
+  "check": {
+   "tokens": 11,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 10188
+ },
+ {
+  "scenario": "weekend",
+  "learner": "因为我想学习中文。",
+  "fix": "",
+  "reply": "看中国电影能学中文！你跟谁一起去看电影？",
+  "check": {
+   "tokens": 12,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 11575
+ },
+ {
+  "scenario": "weekend",
+  "learner": "我一个人去，我朋友没有时间。",
+  "fix": "",
+  "reply": "一个人看电影也不错！你想去哪儿看电影？",
+  "check": {
+   "tokens": 12,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 9007
+ },
+ {
+  "scenario": "weekend",
+  "learner": "电影院离我家不远，坐地铁十分钟。",
+  "fix": "",
+  "reply": "电影院离你家真近！看完电影你想去哪儿吃饭？",
+  "check": {
+   "tokens": 13,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 10140
+ },
+ {
+  "scenario": "food",
+  "learner": null,
+  "fix": "",
+  "reply": "欢迎！请问您几位，跟谁来？",
+  "check": {
+   "tokens": 7,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8755
+ },
+ {
+  "scenario": "food",
+  "learner": "你好，我们两个人。",
+  "fix": "",
+  "reply": "请这儿坐。您想吃什么菜？",
+  "check": {
+   "tokens": 8,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8541
+ },
+ {
+  "scenario": "food",
+  "learner": "有没有菜单？",
+  "fix": "",
+  "reply": "给您菜单，我为您服务。您想吃什么？",
+  "check": {
+   "tokens": 9,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8692
+ },
+ {
+  "scenario": "food",
+  "learner": "我要一个宫保鸡丁，还有米饭。",
+  "fix": "",
+  "reply": "好的，要辣吗？您想喝点儿什么？",
+  "check": {
+   "tokens": 10,
+   "new": [
+    "辣"
+   ],
+   "off": [],
+   "unknown_rate": 0.1,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 10314
+ },
+ {
+  "scenario": "food",
+  "learner": "不要太辣，我不能吃辣的。",
+  "fix": "",
+  "reply": "好的，不放太多辣。您想喝点儿什么？",
+  "check": {
+   "tokens": 8,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 7896
+ },
+ {
+  "scenario": "food",
+  "learner": "我们喝茶吧。",
+  "fix": "",
+  "reply": "好的！我们有绿茶和红茶，您喝什么茶？",
+  "check": {
+   "tokens": 11,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8577
+ },
+ {
+  "scenario": "food",
+  "learner": "这个菜多少钱？",
+  "fix": "",
+  "reply": "这个菜三十块钱。您喝什么茶？",
+  "check": {
+   "tokens": 8,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8523
+ },
+ {
+  "scenario": "food",
+  "learner": "还要一个汤，什么汤好喝？",
+  "fix": "",
+  "reply": "{\"fix\": \"\", \"reply\": \"这里的鸡蛋汤很好喝。您喝什么茶？\"}",
+  "check": {
+   "tokens": 10,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 9304
+ },
+ {
+  "scenario": "food",
+  "learner": "好的，就要这个。",
+  "fix": "",
+  "reply": "好的！您想喝什么茶？",
+  "check": {
+   "tokens": 7,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8605
+ },
+ {
+  "scenario": "food",
+  "learner": "服务员，我们吃完了，买单。",
+  "fix": "",
+  "reply": "好的，五十块钱。今天的菜怎么样？",
+  "check": {
+   "tokens": 8,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8721
+ },
+ {
+  "scenario": "food",
+  "learner": "可以用手机付钱吗？",
+  "fix": "",
+  "reply": "可以，请用手机。您觉得我们的服务怎么样？",
+  "check": {
+   "tokens": 10,
+   "new": [],
+   "off": [],
+   "unknown_rate": 0.0,
+   "ok": true
+  },
+  "rewrites": 0,
+  "ms": 8231
+ }
+]

@@ -6,7 +6,7 @@ A local study app for passing the new-format HSK 4 (HSK 3.0, 2025 syllabus, 1,95
 - **Daily 30-minute session** in three timed blocks: FSRS flashcards, listening and reading at about 97% known words, and shadowing scored by speech recognition. Leave mid-session and it resumes where you stopped.
 - **Audio** from native Tatoeba recordings when available, otherwise a neural voice that pronounces Beijing erhua.
 - **Speaking scores** that measure whether you were understood, accept homophones and Beijing erhua, and never claim to judge tones.
-- **Conversation**: a spoken tutor for everyday situations that keeps to the words you know, corrects you by recasting, and turns new words into cards. It uses Codex on your ChatGPT plan, with local Qwen through Ollama as a fallback.
+- **Conversation**: a spoken tutor for everyday situations that keeps to the words you know, corrects you by recasting, and turns new words into cards. It uses Codex on your ChatGPT plan. The fallbacks are Gemini through Antigravity CLI, then local Qwen through Ollama.
 - **Showing up**: a 5-minute session that counts as a study day, three daily rings, a streak with freezes instead of resets, an if-then plan with a macOS reminder, and session feedback built from real progress. Reviews cap at 60 a day, so a comeback after a break stays a normal-sized session.
 - **Progress**: stats page, weekly report with streak and days met, and the pace needed to reach 1,950 words by 1 June 2027.
 - **Graph page**: any word's characters, components and sound family as an interactive graph, coloured by what you know.
@@ -41,7 +41,7 @@ Start the app and open http://localhost:8766, then follow the [user guide](docs/
 .venv/bin/python -m app.server
 ```
 
-For Conversation, sign in to the [Codex CLI](https://github.com/openai/codex) (`codex login`). For the offline fallback, also run `brew install ollama && brew services start ollama && ollama pull qwen2.5:7b`.
+For Conversation, sign in to the [Codex CLI](https://github.com/openai/codex) (`codex login`). Optional fallbacks: [Antigravity CLI](https://antigravity.google/docs/cli/install) (`agy`, signed in with a Google account) and, for offline use, `brew install ollama && brew services start ollama && ollama pull qwen2.5:7b`.
 
 Saving a plan on Home installs a daily reminder (a LaunchAgent in `~/Library/LaunchAgents/`). Remove it with `.venv/bin/python -m app.reminder --uninstall`.
 
@@ -66,7 +66,7 @@ Set your vault name in `app/config.json` (`obsidian.vault`, `obsidian.folder`). 
 
 - `tools/exp_coverage.py`: reading bundles at 97% known words, and how many new words can be taught in context.
 - `tools/exp_speech/`, results in `data/exp_speech.md`: speech-to-text does not catch tone errors, so shadowing is scored as "understood", not as a tone check.
-- `tools/exp_tutor/`, results in `data/exp_tutor.md`: local Qwen vs Codex as the conversation tutor. Qwen was 3x faster, but a blind judge scored its corrections 1/5, so the app uses Codex.
+- `tools/exp_tutor/`, results in `data/exp_tutor.md`: local Qwen, Gemini (via Antigravity) and Codex as the conversation tutor. Codex scored best with three blind judges (Claude, Codex, Gemini) and was the fastest of the cloud options.
 - `tools/exp_erhua/`: which voice pronounces erhua. The app uses a neural voice that r-colours all 12 test words.
 
 ## Data and services
@@ -76,5 +76,5 @@ Set your vault name in `app/config.json` (`obsidian.vault`, `obsidian.folder`). 
 - Character decompositions and sound/meaning components: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi). Downloaded locally, not redistributed here.
 - Dictionary glosses: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict), CC BY-SA 4.0. Downloaded locally, not redistributed here.
 - Word frequency: [wordfreq](https://github.com/rspeer/wordfreq).
-- Conversation tutor: [Codex CLI](https://github.com/openai/codex) (OpenAI, through your ChatGPT plan), or [Qwen 2.5](https://ollama.com/library/qwen2.5) run locally by [Ollama](https://ollama.com).
+- Conversation tutor: [Codex CLI](https://github.com/openai/codex) (OpenAI, through your ChatGPT plan), [Antigravity CLI](https://antigravity.google) (Google, through your Google account), or [Qwen 2.5](https://ollama.com/library/qwen2.5) run locally by [Ollama](https://ollama.com).
 - Speech: synthesis through Microsoft's online neural voices via [edge-tts](https://github.com/rany2/edge-tts); recognition through the browser's Web Speech API (Chrome sends audio to Google).

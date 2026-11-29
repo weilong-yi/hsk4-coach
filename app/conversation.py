@@ -44,7 +44,7 @@ def public(e):
 def reply(cfg, v, scenario, hist):
     """The tutor's next line, from the configured backend, falling back to the other one if it is down."""
     conv = cfg["conversation"]
-    order = [conv["backend"], *[b for b in tutor.BACKENDS if b != conv["backend"]]]
+    order = list(dict.fromkeys([conv["backend"], *conv.get("fallbacks", tutor.BACKENDS)]))
     errors = []
     for b in order:
         try:

@@ -95,6 +95,7 @@ Rules:
 - Speak only simplified Chinese, in short spoken sentences: at most 2 sentences and 30 characters per reply.
 - Use ONLY words from the learner's word list below, plus at most {MAX_NEW} words from HSK 1-4 they are learning. Never use rarer words, idioms or English.
 - Let the learner talk. End almost every reply with one open question (什么, 为什么, 怎么, 跟谁, 哪儿).
+- React to what the learner just said before asking anything new. Never ask the same question twice: if they did not answer it, drop it and follow their lead.
 - If the learner's last sentence had a mistake (word order, a missing 了 or 的, a wrong word), recast it: repeat their idea back correctly as part of your reply, never explain grammar. Keep their meaning; do not change their facts.
 - Try to use these words they are learning today: {targets}.
 
@@ -112,6 +113,10 @@ def parse_reply(raw):
     except json.JSONDecodeError:
         d = {}
     reply = str(d.get("reply") or "").strip() or raw.strip()
+    if reply.startswith("{") and reply != raw.strip():  # a model nested the JSON inside "reply": unwrap, never read braces aloud
+        return parse_reply(reply)
+    if "{" in reply or '"reply"' in reply:
+        reply = re.sub(r'[{}"]|\b(fix|reply)\b\s*:', "", reply).strip(" ,")
     return {"fix": str(d.get("fix") or "").strip(), "reply": reply}
 
 
@@ -128,24 +133,44 @@ def ollama_chat(messages, model=OLLAMA_MODEL, timeout=60):
                 raise
 
 
-def codex_chat(messages, timeout=120):
+def codex_chat(messages, model=None, timeout=120):
     convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages)
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "reply.txt"
-        subprocess.run(["codex", "exec", "-s", "read-only", "--ephemeral", "--skip-git-repo-check", "-C", d,
+        subprocess.run(["codex", "exec", *(["-m", model] if model else []), "-s", "read-only", "--ephemeral", "--skip-git-repo-check", "-C", d,
                         "-c", "model_reasoning_effort=low", "-o", str(out),
                         convo + "\n\nWrite the next ASSISTANT message only, as the JSON object described in SYSTEM."],
                        stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=True)
         return out.read_text()
 
 
-BACKENDS = {"ollama": ollama_chat, "codex": codex_chat}
+AGY = Path.home() / ".local" / "bin" / "agy"
+AGY_MODEL = "gemini-3.8-flash-low"
+
+
+def agy_chat(messages, model=None, timeout=120):
+    """Gemini through Antigravity CLI on the learner's Google subscription: sandboxed, in an empty folder,
+    with the reply forced into SCHEMA. (Gemini CLI no longer serves personal AI Pro accounts.)"""
+    convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages)
+    cmd = [str(AGY), "-p", convo + "\n\nWrite the next ASSISTANT message only, as the JSON object described in SYSTEM. Do not use tools.",
+           "--model", model or AGY_MODEL, "--sandbox", "--disable-slash-commands", "--output-format", "json",
+           "--json-schema", json.dumps(SCHEMA), "--print-timeout", f"{timeout}s"]
+    with tempfile.TemporaryDirectory() as d:
+        r = subprocess.run(cmd, cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout + 10)
+    out = json.loads(r.stdout[r.stdout.index("{"):]) if "{" in r.stdout else {}
+    if out.get("status") != "SUCCESS" or not out.get("structured_output"):
+        raise RuntimeError(f"agy failed ({r.returncode}): {(r.stderr or r.stdout)[-300:]}")
+    return json.dumps(out["structured_output"], ensure_ascii=False)
+
+
+BACKENDS = {"ollama": ollama_chat, "codex": codex_chat, "agy": agy_chat}
 
 
 def turn(backend, vocab, scenario, history, checked=True):
     """One tutor reply. history: [{"role": "user"|"assistant", "content": text}] of spoken lines.
     Returns {fix, reply, check, rewrites, ms}."""
-    chat = BACKENDS[backend]
+    name, _, model = backend.partition(":")  # "gemini:gemini-3-flash" picks a model
+    chat = (lambda m: BACKENDS[name](m, model=model)) if model else BACKENDS[name]
     msgs = [{"role": "system", "content": system_prompt(vocab, scenario)}, *history]
     if not history:
         msgs.append({"role": "user", "content": "(Start the conversation with a greeting and your first question.)"})
