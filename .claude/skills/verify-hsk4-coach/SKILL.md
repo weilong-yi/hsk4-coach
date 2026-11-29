@@ -1,6 +1,6 @@
 ---
 name: verify-hsk4-coach
-description: Launch a disposable HSK 4 Coach instance (local web app at app/server.py), drive its placement test, daily session, speaking block and stats in headless Google Chrome, and keep screenshot, DB and recording evidence. Use whenever a change to app/ or data/ needs proof on the real browser surface, or when asked to verify, test, screenshot or demo HSK 4 Coach.
+description: Launch a disposable HSK 4 Coach instance (local web app at app/server.py), drive its placement test, daily session, speaking block, conversation (Talk) and stats in headless Google Chrome, and keep screenshot, DB and recording evidence. Use whenever a change to app/ or data/ needs proof on the real browser surface, or when asked to verify, test, screenshot or demo HSK 4 Coach.
 ---
 
 # Verify HSK 4 Coach
@@ -37,6 +37,7 @@ Read-only. Checks: the recorded pid is alive; that pid (and only it) listens on 
 ```sh
 V drive <RUN> placement   # must come first on a fresh run
 V drive <RUN> session     # needs a placement; runs all three blocks at timescale 30
+V drive <RUN> talk        # needs a placement; one conversation with the real tutor backend (scripted recognizer)
 V drive <RUN> stats       # full-page screenshot of #/stats
 ```
 

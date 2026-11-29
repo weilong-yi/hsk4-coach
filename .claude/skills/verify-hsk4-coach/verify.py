@@ -110,7 +110,7 @@ def drive(run, feature):
     e2e.SHOTS = shots
     e2e.URL = f"http://localhost:{info['port']}/?timescale={e2e.TIMESCALE}"
     before = db_counts(info["db"])
-    errors = []
+    errors, extra = [], None
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True, args=[
             "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
@@ -128,12 +128,17 @@ def drive(run, feature):
                     sys.exit("session needs a placement first: drive RUN placement")
                 page.goto(e2e.URL + "#/home")
                 e2e.session(page)
+            elif feature == "talk":
+                if not before["placement"]:
+                    sys.exit("talk needs a placement first (the tutor keeps to known words): drive RUN placement")
+                fail, extra = e2e.conversation_journey(page, info["db"])
+                errors += fail
             elif feature == "stats":
                 page.goto(e2e.URL + "#/stats")
                 page.wait_for_load_state("networkidle")
                 e2e.shot(page, "stats", full=True)
             else:
-                sys.exit("feature must be placement, session or stats")
+                sys.exit("feature must be placement, session, talk or stats")
         except Exception as e:
             e2e.shot(page, "failure")
             errors.append(f"{type(e).__name__}: {e}")
@@ -141,6 +146,8 @@ def drive(run, feature):
     after = db_counts(info["db"])
     proof = {"feature": feature, "run": run, "url": e2e.URL, "errors": errors, "before": before, "after": after,
              "screenshots": sorted(x.name for x in shots.glob("*.png"))}
+    if extra:
+        proof["talk"] = extra  # conversation id, backend per turn, tutor ms, replies, unknown-word rate
     (ev / f"{feature}.json").write_text(json.dumps(proof, indent=2, ensure_ascii=False))
     print(json.dumps({k: proof[k] for k in ("feature", "errors", "screenshots")}, ensure_ascii=False, indent=1))
     print("events added:", {k: after["events"].get(k, 0) - before["events"].get(k, 0) for k in after["events"]})
