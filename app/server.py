@@ -3,11 +3,11 @@
     .venv/bin/python -m app.server            # http://localhost:8766
     .venv/bin/python -m app.server --db /tmp/x.db --port 8767 --launch-agents /tmp/agents
 """
-import argparse, json, mimetypes, urllib.parse, random, re, secrets, threading, time, urllib.error, urllib.request
+import argparse, json, signal, sys, mimetypes, urllib.parse, random, re, secrets, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import conversation, corpus, db, graph, momentum, obsidian, placement, reminder, stats, study, tts
+from . import conversation, corpus, db, tutor, graph, momentum, obsidian, placement, reminder, stats, study, tts
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "app" / "static"
@@ -346,7 +346,12 @@ def main():
     app = App(args.db, args.config, args.launch_agents)
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(app))
     print(f"HSK 4 coach on http://localhost:{args.port}  (db {app.db_path})", flush=True)
-    srv.serve_forever()
+    # SIGTERM (kill, e2e) exits through atexit, so live tutor sessions (agy processes) are closed, not orphaned.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        srv.serve_forever()
+    finally:
+        tutor.AGY_POOL.close_all()
 
 
 if __name__ == "__main__":

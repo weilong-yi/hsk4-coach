@@ -521,7 +521,7 @@ def graph_journey(page):
 
 def conversation_journey(page, db_path):
     """Talk: open a scenario, answer by press-to-talk, then hands-free, reload mid-conversation, finish.
-    The recognizer is the scripted stand-in; the tutor is the configured backend (Ollama, else Codex)."""
+    The recognizer is the scripted stand-in; the tutor is the configured backend (Gemini via agy, else Ollama)."""
     fail = []
     page.goto(URL + "#/talk")
     expect(page.locator(".scenario").first).to_be_visible()

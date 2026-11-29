@@ -95,3 +95,7 @@ The opening line costs about 4–5 s while the session starts.
 The session made Gemini more coherent: Hydrogen went from 82 to 92. Codex still writes the most accurate recasts, for example 散了会儿步. Gemini's misses were unneeded edits (买单→结账) and off-topic questions about the service in the middle of an order.
 
 **Decision unchanged:** Codex stays the tutor, for the best recasts with all three judges. Gemini 4 Hydrogen in a live session is now the first fallback, and the fastest option at a median of 2.9 s. To prefer speed, set `conversation.backend` to `"agy"` in `app/config.json`.
+
+## Change: Codex removed (2026-11-28)
+
+The learner's ChatGPT plan ends on 9 December 2026, so Codex is no longer a tutor option. The tutor is now Gemini 4 Hydrogen in a live `agy` session, the second-best in round 3 (92/120, median 2.9 s), with local Qwen as the offline fallback. The Codex results above are kept as the record of how the options compared.

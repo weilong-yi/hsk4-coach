@@ -194,7 +194,7 @@ export async function talkScreen(root, scope) {
     convo = await post('/api/converse/start', { scenario, session_id: sid });
   } catch (e) {
     status.textContent = '';
-    log.replaceChildren(h('p', { class: 'warn' }, `The tutor is not available: ${e.message}. Start Ollama (brew services start ollama) or check that codex is signed in.`));
+    log.replaceChildren(h('p', { class: 'warn' }, `The tutor is not available: ${e.message}. Check that Antigravity is signed in (run ~/.local/bin/agy once) or start Ollama (brew services start ollama).`));
     return;
   }
   if (scope.closed) return;

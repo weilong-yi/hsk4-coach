@@ -40,9 +40,8 @@
     "max_reviews_per_day": 60
   },
   "conversation": {
-    "backend": "codex",
+    "backend": "agy",
     "fallbacks": [
-      "agy",
       "ollama"
     ],
     "checked": true

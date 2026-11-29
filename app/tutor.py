@@ -3,7 +3,8 @@
 The learner speaks (browser recognition), a text model writes a short reply, Yunxi speaks it. Each reply is
 checked with jieba against the words the learner knows; a reply with words outside the list is rewritten.
 
-    backends: "ollama" (local Qwen, http://localhost:11434) and "codex" (codex exec on the ChatGPT plan)
+    backends: "agy" (Gemini through Antigravity CLI, one live session per conversation) and "ollama" (local Qwen,
+    http://localhost:11434, offline fallback). Codex was the tutor until the ChatGPT plan ended (data/exp_tutor.md).
 """
 import atexit, json, queue, re, subprocess, tempfile, threading, time, urllib.error, urllib.request
 from pathlib import Path
@@ -131,17 +132,6 @@ def ollama_chat(messages, model=OLLAMA_MODEL, timeout=60):
         except urllib.error.HTTPError:
             if attempt:
                 raise
-
-
-def codex_chat(messages, model=None, timeout=120):
-    convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages)
-    with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / "reply.txt"
-        subprocess.run(["codex", "exec", *(["-m", model] if model else []), "-s", "read-only", "--ephemeral", "--skip-git-repo-check", "-C", d,
-                        "-c", "model_reasoning_effort=low", "-o", str(out),
-                        convo + "\n\nWrite the next ASSISTANT message only, as the JSON object described in SYSTEM."],
-                       stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=True)
-        return out.read_text()
 
 
 AGY = Path.home() / ".local" / "bin" / "agy"
@@ -282,7 +272,7 @@ class AgyPool:
 
 AGY_POOL = AgyPool()
 atexit.register(AGY_POOL.close_all)
-BACKENDS = {"ollama": ollama_chat, "codex": codex_chat, "agy": agy_chat}
+BACKENDS = {"ollama": ollama_chat, "agy": agy_chat}
 
 
 def turn(backend, vocab, scenario, history, checked=True, key=None):

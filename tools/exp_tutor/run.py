@@ -4,7 +4,7 @@
 Measures reply latency (end of learner turn -> reply text ready; TTS not included), unknown-word rate and
 rewrites. Transcripts go to data/exp_tutor/ for the judge.
 
-    .venv/bin/python -m tools.exp_tutor.run --db <copy of study.db> [--backends ollama,codex]
+    .venv/bin/python -m tools.exp_tutor.run --db <copy of study.db> [--backends ollama,agy:gemini-4-hydrogen-low]
 """
 import argparse, json, sqlite3, statistics, time
 from pathlib import Path
@@ -59,7 +59,7 @@ def summary(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", required=True)
-    ap.add_argument("--backends", default="ollama,codex", help="comma list; name:model picks a model, e.g. agy:gemini-3.8-flash-low")
+    ap.add_argument("--backends", default="ollama,agy", help="comma list; name:model picks a model, e.g. agy:gemini-3.8-flash-low")
     ap.add_argument("--checked-only", action="store_true", help="skip the prompt-only condition")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
