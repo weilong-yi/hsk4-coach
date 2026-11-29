@@ -6,7 +6,7 @@ The learner sees today's three rings, a streak with freezes and a four-week cale
 
 - `mom-rings` Home shows an SVG with three ring labels `Cards n/20`, `Listen n/15`, `Speak n/5` (`.rings .ring-label`), the streak (`N-day streak` or `No streak yet`, `.streak-n`), freezes (`.freezes`) and the minimum line (`10 cards would count today.` or `Today's minimum is met.`, `.minimum`).
 - `mom-calendar` up to four Monday-to-Sunday weeks of `.calendar .weeks .day` cells classed `met`, `frozen`, `missed`, `pending`, `future` or `none` (before the first study day), starting with the week of the first study day; today also has `.today`. A text legend sits under it.
-- `mom-quick` the `5-minute session` link opens `#/session?quick=1`: heading `Cards · 5 minutes`, a session id starting with `Q`, never offered for resume.
+- `mom-quick` the `5-minute session` link opens `#/session?quick=1`: heading `Cards, 5 minutes`, a session id starting with `Q`, never offered for resume.
 - `mom-feedback` `Session complete` (both session types) shows the rings, the streak with `+1 today` when that session met the minimum, `Moved forward`, `New words`, `Recall` and `Listening understood`. Quick sessions show only the Cards tile.
 - `mom-plan` the Plan form (time, cue, `Save plan`) renders `If it's 19:30 after dinner at my desk, I study.`; `Edit` reopens it and `Cancel` closes it unchanged. Saving writes `com.hsk4coach.reminder.plist` with that hour and minute.
 - `mom-reminder` `python -m app.reminder --notify --print --db <db>` prints `notify: <cue>: time for Chinese (http://localhost:8766)` when today's minimum is unmet, otherwise `no reminder: …`.

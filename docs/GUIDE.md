@@ -32,7 +32,7 @@ At the end, **Your starting profile** shows your estimate for each HSK level, wo
 
 ## 2. Do the daily session (30 minutes)
 
-Click **Start today's session** on Home. The headline above it says what today holds, such as "15 reviews and 8 new words today". The session has three timed blocks. Each block has its own timer at the top right; when it reaches zero, finish the current item and the next block starts. **Skip block →** moves on early.
+Click **Start today's session** on Home. The headline above it says what today holds, such as "15 reviews and 8 new words today". The session has three timed blocks. Each block has its own timer at the top right; when it reaches zero, finish the current item and the next block starts. **Skip this block** moves on early.
 
 ### Cards (8 minutes)
 
@@ -60,7 +60,7 @@ Sentences chosen so that about 97% of their words are ones you know, with a few 
 3. The text appears. Click any word you are unsure of to see its pinyin and meaning. HSK words you look up become flashcards. **Esc** closes the popup.
 4. **T** shows the English translation. **Enter** goes to the next sentence.
 
-The word popup also has **Graph →** (see section 6) and **Open in Obsidian →**, which opens that word's note in your vault (see section 8).
+The word popup also has **Show in graph** (see section 6) and **Open in Obsidian**, which opens that word's note in your vault (see section 8).
 
 ### Speak (10 minutes)
 
@@ -126,7 +126,7 @@ Saving the plan also sets a reminder on this Mac. At that time each day it shows
 
 ## 4. Check your progress
 
-- **Home** shows what today holds, your streak and calendar, today's rings, words started out of 1,950, and how many new words a day reach 1,950 by 1 June 2027.
+- **Home** shows what today holds, today's first new word in its writing grid (田字格) with pinyin and meaning, your streak and calendar, today's rings, words started out of 1,950, and how many new words a day reach 1,950 by 1 June 2027.
 - **Progress** (top bar) shows your words and pace in plain sentences, your streak and freezes, the share of days you met the minimum over the last 7 and 28 days, minutes studied per day, cards reviewed, whether the review schedule matches your memory (after 20 reviews of older cards), your listening and speaking trends, and your reading speed.
 - **Reading check**, at the bottom of Progress, runs another timed read to track reading speed over time.
 - For a text report of the last week, streak and days met included: `.venv/bin/python tools/weekly.py` (add `--days 30` for a month).
@@ -160,7 +160,7 @@ What to know:
 - **Click any node or chip** to move to it. Hover a node for its pinyin and meaning.
 - The side panel lists every neighbour by type, plays the word (▶), and opens its note in Obsidian.
 
-During a session, the word popup in Listen & read has **Graph →**, which opens the graph in a new tab so your session keeps going.
+During a session, the word popup in Listen & read has **Show in graph**, which opens the graph in a new tab so your session keeps going.
 
 ## 7. Audio
 

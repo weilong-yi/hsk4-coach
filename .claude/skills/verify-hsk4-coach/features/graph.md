@@ -8,12 +8,12 @@ The Graph page draws the local HSK character graph around a word, character or c
 - `graph-search` the `Find a word` searchbox matches hanzi or toneless pinyin, exact syllables first.
 - `graph-depth` `1 step` / `2 steps` buttons; 2 steps is capped at 60 nodes, most frequent kept.
 - `graph-recenter` clicking a node or a side-panel chip recenters on it.
-- `graph-popover` the Listen & read word popup links `Graph →` in a new tab.
+- `graph-popover` the Listen & read word popup links `Show in graph` in a new tab.
 
 ## How to get to it (user POV)
 
 - `Graph` in the top nav (`#/graph`, defaults to 学).
-- `Graph →` in the Listen & read word popup.
+- `Show in graph` in the Listen & read word popup.
 
 ## Driving it with verify.py
 

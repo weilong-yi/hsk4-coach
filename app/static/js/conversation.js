@@ -176,7 +176,7 @@ export async function talkScreen(root, scope) {
         h('div', { class: 'tile' }, h('div', { class: 'label' }, 'Your turns'), h('div', { class: 'value' }, s.turns), h('div', { class: 'sub' }, `${s.seconds} s of speaking`)),
         h('div', { class: 'tile' }, h('div', { class: 'label' }, 'Your share of the talk'), h('div', { class: 'value' }, pct(s.my_share)), h('div', { class: 'sub' }, `${s.my_chars} of ${s.my_chars + s.tutor_chars} characters`))),
       s.fixes.length ? h('div', {}, h('h3', {}, 'Better ways to say it'),
-        h('ul', { class: 'fixes' }, s.fixes.map(f => h('li', {}, h('span', { class: 'hanzi muted' }, f.said), ' → ', h('span', { class: 'hanzi' }, f.fix))))) : h('p', { class: 'muted' }, 'No corrections this time.'),
+        h('ul', { class: 'fixes' }, s.fixes.map(f => h('li', {}, h('div', { class: 'hanzi said' }, f.said), h('div', { class: 'hanzi' }, h('span', { class: 'muted' }, 'Better: '), f.fix))))) : h('p', { class: 'muted' }, 'No corrections this time.'),
       s.words.length ? h('div', {}, h('h3', {}, 'Words to learn'),
         h('ul', { class: 'word-picks' }, boxes.map(({ w, box }) => h('li', {}, h('label', {}, box, ' ', h('span', { class: 'hanzi' }, w.w), ' ', pinyin(w.num), ' ', h('span', { class: 'muted gloss' }, w.en))))),
         addBtn) : null,
@@ -209,7 +209,7 @@ export async function talkScreen(root, scope) {
   }
   if (scope.closed) return;
   if (!sid) history.replaceState(null, '', `#/talk/${scenario}/${convo.session_id}`);
-  document.getElementById('talk-title').textContent = `${convo.zh} · ${convo.title}`;
+  document.getElementById('talk-title').replaceChildren(h('span', { class: 'kai' }, convo.zh), ' ', convo.title);
   convo.turns.forEach(append);
   if (convo.turns.at(-1).reply) play(lastReply);
   else set('ready');

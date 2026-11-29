@@ -5,7 +5,10 @@ import { sessionScreen } from './session.js';
 import { statsScreen } from './stats.js';
 import { graphScreen } from './graph.js';
 import { talkScreen } from './conversation.js';
-import { h, Scope, toast, plural, num, longDate, weekdayDate } from './ui.js';
+import { h, Scope, toast, plural, num, longDate, weekdayDate, writeIn } from './ui.js';
+import { pinyin } from './pinyin.js';
+
+const short = en => en.split(/;\s*/).slice(0, 2).join('; ');  // the first senses fit under the word
 import { calendarStrip, planView, ringRow, streakText, minimumText, freezeText } from './momentum.js';
 
 // Home: what today holds and one button to start it. Streak, rings, progress and the plan sit quietly below.
@@ -32,13 +35,18 @@ async function homeScreen(root) {
   const [head, sub] = todayHeadline(st);
   const pace = Math.ceil(w.needed_per_day);
   root.replaceChildren(h('section', { class: 'page home' },
-    h('p', { class: 'kicker' }, weekdayDate(new Date())),
-    h('h1', { class: 'today-head' }, head),
-    h('p', { class: 'today-sub' }, sub, q.later ? ` ${plural(q.later, 'more review')} wait for the next days.` : ''),
-    h('div', { class: 'actions' },
-      h('a', { class: 'button primary big', href: '#/session' }, st.resume ? 'Resume session' : "Start today's session"),
-      h('a', { class: 'quiet', href: '#/session?quick=1' }, `${st.config.momentum.quick_minutes}-minute session`),
-      h('a', { class: 'quiet', href: '#/talk' }, 'Talk with the tutor')),
+    h('div', { class: 'home-hero' },
+      h('div', {},
+        h('p', { class: 'kicker', lang: 'zh-CN', title: weekdayDate(new Date()) }, new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })),
+        h('h1', { class: 'today-head' }, head),
+        h('p', { class: 'today-sub' }, sub, q.later ? ` ${plural(q.later, 'more review')} wait for the next days.` : ''),
+        h('div', { class: 'actions' },
+          h('a', { class: 'button primary big', href: '#/session' }, st.resume ? 'Resume session' : "Start today's session"),
+          h('a', { class: 'quiet', href: '#/session?quick=1' }, `${st.config.momentum.quick_minutes}-minute session`),
+          h('a', { class: 'quiet', href: '#/talk' }, 'Talk with the tutor'))),
+      st.next_new && !st.resume ? h('figure', { class: 'first-word' },
+        writeIn(st.next_new.w), pinyin(st.next_new.num, 'py lg'),
+        h('figcaption', {}, h('span', { class: 'gloss' }, short(st.next_new.en)), h('span', { class: 'muted' }, "Today's first new word"))) : null),
     h('div', { class: 'home-streak' },
       h('div', {}, h('h2', { class: 'streak-n' }, streakText(m)),
         h('p', { class: 'muted streak-note' }, h('span', { class: 'minimum' }, minimumText(m.today)), ' ', h('span', { class: 'freezes' }, freezeText(m)))),

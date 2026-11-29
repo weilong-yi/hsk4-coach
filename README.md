@@ -77,4 +77,5 @@ Set your vault name in `app/config.json` (`obsidian.vault`, `obsidian.folder`). 
 - Dictionary glosses: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict), CC BY-SA 4.0. Downloaded locally, not redistributed here.
 - Word frequency: [wordfreq](https://github.com/rspeer/wordfreq).
 - Conversation tutor: [Antigravity CLI](https://antigravity.google) (Gemini, through your Google account), or [Qwen 2.5](https://ollama.com/library/qwen2.5) run locally by [Ollama](https://ollama.com).
+- Study characters are set in Kai (楷体), the regular script textbooks use. The server reads macOS's preinstalled Kai font in place at `/fonts/kai.ttf`; it is not copied or redistributed. Elsewhere the page falls back to Kaiti SC, then PingFang.
 - Speech: synthesis through Microsoft's online neural voices via [edge-tts](https://github.com/rany2/edge-tts); recognition through the browser's Web Speech API (Chrome sends audio to Google).

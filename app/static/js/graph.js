@@ -3,7 +3,7 @@
 // components are told apart by shape, so colour never carries identity alone. Every node is labelled.
 import { post } from './api.js';
 import { speak } from './audio.js';
-import { h } from './ui.js';
+import { h, writeIn } from './ui.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
@@ -66,7 +66,7 @@ function nodeMark(n) {
   return s('rect', { x: -r + 1, y: -r + 1, width: 2 * r - 2, height: 2 * r - 2, rx: 2, class: `gn comp${big ? ' center' : ''}` });
 }
 
-const kindLabel = n => n.kind === 'word' ? `${STATE[n.state] || 'New'} · HSK ${n.hsk}` : n.kind === 'character' ? 'Character, not an HSK word on its own' : 'Component';
+const kindLabel = n => n.kind === 'word' ? `${STATE[n.state] || 'New'} word in HSK ${n.hsk}` : n.kind === 'character' ? 'Character, not an HSK word on its own' : 'Component';
 const dot = n => n.kind === 'word' ? h('span', { class: `gdot ${SLOT[n.state] || 's1'}` }) : h('span', { class: `gdot ${n.kind}` });
 
 function legend() {
@@ -91,7 +91,7 @@ function searchBox(scope, depth) {
     timer = setTimeout(async () => {
       const { results: rs } = await post('/api/graph/search', { q: input.value });
       results.replaceChildren(...rs.map(n => h('button', { class: 'graph-result', onclick: () => go(n.id, depth) },
-        dot(n), h('span', { class: 'hanzi' }, n.id), h('span', { class: 'muted gloss' }, ` ${n.pinyin} · ${n.meaning}`))));
+        dot(n), h('span', { class: 'hanzi' }, n.id), h('span', { class: 'py' }, n.pinyin), h('span', { class: 'muted gloss' }, n.meaning))));
       results.hidden = !rs.length;
     }, 150);
   });
@@ -107,15 +107,15 @@ function panel(data) {
   const c = data.nodes.find(n => n.dist === 0);
   const o = data.obsidian;
   return h('aside', { class: 'graph-panel' },
-    h('div', { class: 'row' }, h('span', { class: 'hanzi xl' }, c.id),
+    h('div', { class: 'row' }, writeIn(c.id, 'span'),
       c.kind === 'word' ? h('button', { class: 'small', onclick: () => speak(c.id), 'aria-label': 'Play' }, '▶') : null),
     h('p', { class: 'py lg' }, c.pinyin),
     h('p', { class: 'gloss' }, c.meaning || 'No meaning listed.'),
     h('p', { class: 'muted' }, dot(c), ' ', kindLabel(c)),
-    o && c ? h('a', { class: 'obsidian-link', href: `obsidian://open?vault=${encodeURIComponent(o.vault)}&file=${encodeURIComponent(`${o.folder}/${c.id}`)}` }, 'Open in Obsidian →') : null,
+    o && c ? h('a', { class: 'obsidian-link', href: `obsidian://open?vault=${encodeURIComponent(o.vault)}&file=${encodeURIComponent(`${o.folder}/${c.id}`)}` }, 'Open in Obsidian') : null,
     ...data.neighbours.map(g => h('div', { class: 'graph-group' },
       h('h3', {}, g.label, h('span', { class: 'muted' }, ` ${g.items.length}`)),
-      h('div', { class: 'chips' }, ...g.items.map(n => h('a', { class: 'chip', href: `#/graph/${encodeURIComponent(n.id)}?d=${data.depth}`, title: `${n.pinyin} · ${n.meaning}` }, dot(n), n.id))))),
+      h('div', { class: 'chips' }, ...g.items.map(n => h('a', { class: 'chip', href: `#/graph/${encodeURIComponent(n.id)}?d=${data.depth}`, title: `${n.pinyin}: ${n.meaning}` }, dot(n), n.id))))),
     data.hidden ? h('p', { class: 'muted' }, `${data.hidden} less common nodes not drawn at 2 steps.`) : null);
 }
 

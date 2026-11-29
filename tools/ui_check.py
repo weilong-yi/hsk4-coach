@@ -21,6 +21,8 @@ COPY_RULES = {
     "jargon": re.compile(r"\b(FSRS|retrievability|stability|binned|calibration|learning-step|Review state|timescale)\b", re.I),
     "ai-word": re.compile(r"\b(additionally|crucial|delve|enhance|foster|landscape|pivotal|showcase|testament|underscore|vibrant|seamless|effortless|empower)\b", re.I),
     "aside": re.compile(r"\([^)]{18,}\)"),  # long parenthetical explanations
+    "middot": re.compile(r" · "),  # meta strings joined with middle dots: template chrome
+    "arrow": re.compile(r"\S ?→|→ ?\S"),  # an arrow appended to link or button text
 }
 
 

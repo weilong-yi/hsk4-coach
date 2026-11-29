@@ -11,7 +11,7 @@ The maintained source for verifying what a learner can do in HSK 4 Coach. Read t
 ## Driving conventions
 
 - Prefer headings, button text, routes (`#/home`, `#/session`, `#/stats`) and the documented keyboard shortcuts over CSS position.
-- Block names and lengths come from `app/config.json`. Read it before asserting a heading like `Cards · 8 minutes`.
+- Block names and lengths come from `app/config.json`. Read it before asserting a heading like `Cards, 8 minutes`.
 - Use `?timescale=30` for timed blocks. Never edit the config to shorten blocks for a test.
 
 ## Proof and skip reporting

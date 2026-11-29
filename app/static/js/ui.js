@@ -80,7 +80,7 @@ export class BlockTimer {
   get expired() { return this.ms >= this.total; }
   render() {
     const left = Math.max(0, this.total - this.ms) / 1000;
-    this.el.textContent = this.expired ? "Time's up · finish this item"
+    this.el.textContent = this.expired ? "Time's up. Finish this item."
       : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.el.classList.toggle('expired', this.expired);
     this.el.style.setProperty('--progress', Math.min(1, this.ms / this.total));
@@ -130,3 +130,8 @@ export const dayMonth = iso => parseDay(iso).toLocaleDateString('en-GB', { day: 
 export const weekdayDate = d => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 export const num = n => Math.round(n).toLocaleString('en-GB');
 export const plural = (n, one, many = `${one}s`) => `${num(n)} ${Math.round(n) === 1 ? one : many}`;
+
+// A study word as it appears in a writing book: each character in Kai (the textbook model script) inside its own
+// 田字格 square, whose dashed cross shows the character's balance. The text stays plain for copying and tests.
+export const writeIn = (word, tag = 'div') => h(tag, { class: 'hanzi xl', lang: 'zh-CN' },
+  [...word].map(ch => h('span', { class: 'tzg' }, ch)));

@@ -2,7 +2,7 @@ import { get, post, logEvent } from './api.js';
 import { playSentence, speak, mandarinVoice, playingSource, stopAudio, voicesReady } from './audio.js';
 import { pinyin } from './pinyin.js';
 import { Attempt, errorMessage, blobToBase64 } from './speech.js';
-import { h, step, BlockTimer, kbd, nextButton, elapsed, pct, toast, plural } from './ui.js';
+import { h, step, BlockTimer, kbd, nextButton, elapsed, pct, toast, plural, writeIn } from './ui.js';
 import { tile } from './placement.js';
 import { todayView, progressView } from './momentum.js';
 
@@ -65,10 +65,10 @@ function reviewCard(ctx, card) {
       revealMs = elapsed(t0);
       ctx.body.replaceChildren(h('div', { class: 'card back' },
         badge(card),
-        h('div', { class: 'hanzi xl' }, card.w),
+        writeIn(card.w),
         pinyin(card.num, 'py lg'),
         h('p', { class: 'meaning' }, card.en),
-        card.alt.length ? h('p', { class: 'muted alt gloss' }, 'Also read ', card.alt.map((a, i) => [i ? ' · ' : '', pinyin(a.num), ` ${a.en}`])) : null,
+        card.alt.length ? h('p', { class: 'muted alt gloss' }, 'Also read ', card.alt.map((a, i) => [i ? '; ' : '', pinyin(a.num), ` ${a.en}`])) : null,
         card.example ? h('div', { class: 'example' },
           sentenceView(card.example, { highlight: card.w }),
           h('p', { class: 'muted gloss' }, card.example.en),
@@ -130,9 +130,9 @@ function listenItem(ctx, s) {
         h('div', { class: 'row' }, h('span', { class: 'hanzi md' }, word), pinyin(info.num, 'py lg'),
           h('button', { class: 'small', onclick: () => speak(word) }, '▶')),
         h('p', { class: 'gloss' }, info.en || 'No dictionary gloss.'),
-        h('p', { class: 'muted' }, info.lvl ? `HSK ${info.lvl}` : 'Not in HSK 1-4', info.added ? ' · added to your cards' : ''),
-        info.lvl ? h('a', { class: 'graph-link', href: `#/graph/${encodeURIComponent(word)}`, target: '_blank', rel: 'noopener' }, 'Graph →') : null,
-        ctx.obsidian && info.lvl ? h('a', { class: 'obsidian-link', href: obsidianUri(ctx.obsidian, word) }, 'Open in Obsidian →') : null);
+        h('p', { class: 'muted' }, info.lvl ? `HSK ${info.lvl}.` : 'Not in HSK 1-4.', info.added ? ' Added to your cards.' : ''),
+        info.lvl ? h('a', { class: 'graph-link', href: `#/graph/${encodeURIComponent(word)}`, target: '_blank', rel: 'noopener' }, 'Show in graph') : null,
+        ctx.obsidian && info.lvl ? h('a', { class: 'obsidian-link', href: obsidianUri(ctx.obsidian, word) }, 'Open in Obsidian') : null);
       pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, r.left))}px`;
       pop.style.top = `${r.bottom + 8}px`;
       pop.hidden = false;
@@ -319,7 +319,7 @@ export async function sessionScreen(root, scope) {
     await step(scope, (st, done) => {
       root.replaceChildren(h('section', { class: 'panel intro' },
         steps(s.blocks, i),
-        h('h1', {}, `${block.title} · ${block.minutes} minutes`),
+        h('h1', {}, `${block.title}, ${block.minutes} minutes`),
         usedMs ? h('p', { class: 'resume-note' }, `Resuming where you left off: ${fmtMs(left)} left in this block.`) : null,
         h('p', {}, ABOUT[block.id]),
         i === 0 && !usedMs ? h('p', { class: 'muted' }, `${s.queue.due} reviews due, ${s.queue.new} new words today.`) : null,
@@ -332,7 +332,7 @@ export async function sessionScreen(root, scope) {
     const skipped = new Promise(r => { skip = r; });
     root.replaceChildren(h('section', { class: 'panel session' },
       h('div', { class: 'session-head' }, steps(s.blocks, i), timerEl,
-        h('button', { class: 'link', onclick: () => skip() }, 'Skip block →')),
+        h('button', { class: 'link', onclick: () => skip() }, 'Skip this block')),
       body));
     const timer = new BlockTimer(block.minutes, timerEl, bs, usedMs);
     const ctx = { sid: s.session_id, timer, body, scope: bs, tally, obsidian: s.obsidian, extra: () => ({ block: block.id, block_ms: timer.ms }) };

@@ -74,6 +74,15 @@ def queue_counts(con, cfg):
             "new": min(queued, max(0, cfg["new_cards_per_day"] - new_today), left - min(due, left)), "queued": queued}
 
 
+def next_new_word(con, c, cfg):
+    """The first new word today's session will teach (next_card's rule), or None when no new words are due.
+    Never a review: showing a review word before the card would spoil its recall."""
+    if not queue_counts(con, cfg)["new"]:
+        return None
+    queued = [r[0] for r in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")]
+    return c.lookup(min(queued, key=lambda w: c.words[w]["rank"])) if queued else None
+
+
 def next_card(con, c, cfg, exclude=None):
     """Due cards (oldest first), then new cards up to the daily limit (by frequency rank),
     then learning cards due within the learn-ahead window. Nothing once today's review cap is reached."""

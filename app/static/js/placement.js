@@ -1,7 +1,7 @@
 import { post, logEvent } from './api.js';
 import { playSentence, speak, mandarinVoice, playingSource, voicesReady } from './audio.js';
 import { pinyin } from './pinyin.js';
-import { h, step, choices, nextButton, kbd, elapsed, pct } from './ui.js';
+import { h, step, choices, nextButton, kbd, elapsed, pct, writeIn } from './ui.js';
 
 const PARTS = ['Vocabulary', 'Listening', 'Tones', 'Reading'];
 const TONE_MARKS = ['ā', 'á', 'ǎ', 'à'];
@@ -9,7 +9,7 @@ const TONE_MARKS = ['ā', 'á', 'ǎ', 'à'];
 function frame(root, part, i, n, ...body) {
   root.replaceChildren(h('section', { class: 'panel' },
     h('div', { class: 'part' },
-      h('span', {}, `Placement · ${PARTS.indexOf(part) + 1}/4 · ${part}`),
+      h('span', {}, `Part ${PARTS.indexOf(part) + 1} of 4: ${part}`),
       n ? h('span', { class: 'muted' }, `${i + 1} / ${n}`) : null),
     h('div', { class: 'bar' }, h('div', { style: `width:${n ? (100 * i) / n : 0}%` })),
     ...body));
@@ -34,7 +34,7 @@ async function vocab(scope, root, sid, items) {
       s.keys({ y: () => answer(true), ArrowRight: () => answer(true), n: () => answer(false), ArrowLeft: () => answer(false) });
       frame(root, 'Vocabulary', i, items.length,
         h('p', { class: 'prompt' }, 'Do you know this word? Some items are made-up words, so say yes only if you know its meaning.'),
-        h('div', { class: 'hanzi xl' }, it.w),
+        writeIn(it.w),
         h('div', { class: 'row center' },
           h('button', { class: 'big no', onclick: () => answer(false) }, 'No ', kbd('N')),
           h('button', { class: 'big yes', onclick: () => answer(true) }, 'Yes ', kbd('Y'))));
@@ -58,7 +58,7 @@ async function spot(scope, root, sid, picks) {
       next.hidden = true;
       frame(root, 'Vocabulary', i, picks.length,
         h('p', { class: 'prompt' }, 'Quick check: what does this word mean?'),
-        h('div', { class: 'hanzi xl' }, it.w),
+        writeIn(it.w),
         choices(s, it.options, it.answer, (choice, correct) => {
           logEvent(sid, 'placement_vocab', it.w, { phase: 'spot', choice, correct, lvl: it.lvl }, elapsed(t0));
           next.hidden = false;
@@ -170,13 +170,13 @@ function results(root, p) {
     h('div', { class: 'levels' }, [1, 2, 3, 4].map(l => h('div', { class: 'level' },
       h('span', {}, `HSK ${l}`),
       h('div', { class: 'meter' }, h('div', { style: `width:${lv[l].corrected * 100}%` })),
-      h('span', {}, `${pct(lv[l].corrected)} ${lv[l].corrected >= 0.9 ? '· known' : lv[l].corrected > 0 ? '· partial' : ''}`)))),
+      h('span', {}, `${pct(lv[l].corrected)} ${lv[l].corrected >= 0.9 ? 'known' : lv[l].corrected > 0 ? 'partly known' : ''}`)))),
     h('p', { class: 'muted' }, `You said yes to ${p.false_alarm.claimed} of ${p.false_alarm.n} made-up words, so ${pct(p.false_alarm.rate)} was taken off each level. `,
       `Quick check: ${p.spot.correct} of ${p.spot.n} meanings right${p.spot.missed.length ? `; ${p.spot.missed.join('、')} went to your cards` : ''}.`),
     h('div', { class: 'tiles' },
       tile('Words known', p.known_count, `${p.queued_count} more to learn as cards`),
       tile('Listening', `${p.listen.correct} of ${p.listen.n}`, 'sentences understood'),
-      tile('Tones', `${p.tone.correct} of ${p.tone.n}`, [1, 2, 3, 4].map(t => `T${t} ${p.tone.by_tone[t][0]}/${p.tone.by_tone[t][1]}`).join(' · ')),
+      tile('Tones', `${p.tone.correct} of ${p.tone.n}`, [1, 2, 3, 4].map(t => `T${t} ${p.tone.by_tone[t][0]}/${p.tone.by_tone[t][1]}`).join(', ')),
       tile('Reading', p.read.cpm ? `${p.read.cpm} a minute` : 'not timed', `characters; ${p.read.correct} of ${p.read.n_questions} questions right`)),
     h('div', { class: 'row end' }, h('a', { class: 'button primary', href: '#/session' }, "Start today's session"))));
 }

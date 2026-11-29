@@ -12,7 +12,7 @@ The learner hears a sentence from today's bundle, records themself saying it, an
 
 ## How to get to it (user POV)
 
-- Third block of the daily session, heading `Speak · 10 minutes`.
+- Third block of the daily session, heading `Speak, 10 minutes`.
 
 ## Driving it with verify.py
 

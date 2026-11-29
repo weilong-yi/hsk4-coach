@@ -22,8 +22,8 @@ Preconditions:
 
 - Placement done in this run (`V drive <RUN> placement`).
 
-- **Start.** Choose the primary `#/session` link; heading `Cards · 8 minutes`; Enter.
-- **Cards.** While `.card.front` shows press Space; on `.card.back` press `1` or `3`. Repeats until heading `Listen & read · 12 minutes`.
+- **Start.** Choose the primary `#/session` link; heading `Cards, 8 minutes`; Enter.
+- **Cards.** While `.card.front` shows press Space; on `.card.back` press `1` or `3`. Repeats until heading `Listen & read, 12 minutes`.
 - **Listen & read.** On `.listen.audio` press `y`/`n`; on `.listen.text` click a `.tok.new` (or `.tok.tap`) word, expect `.popover`, then Enter.
 - **Run it.** `V drive <RUN> session` (runs the speak block too). Screenshots `10-session-start` … `16-listen-lookup`.
 - **Proof.** `session.json` `after.events` gains `card` and `listen` events and at least one `read_lookup`; `after.cards` grows by the lookups.

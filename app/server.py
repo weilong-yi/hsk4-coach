@@ -43,7 +43,8 @@ class App:
     def state(self, con, _):
         return {"placement": db.get_profile(con, "placement"), "config": self.cfg,
                 "queue": study.queue_counts(con, self.cfg), "known": len(study.known_set(con)),
-                "resume": study.resume_state(con, self.cfg), "momentum": self.momentum_state(con, None)}
+                "resume": study.resume_state(con, self.cfg), "momentum": self.momentum_state(con, None),
+                "next_new": study.next_new_word(con, self.c, self.cfg)}
 
     def momentum_state(self, con, _):
         out = momentum.summary(momentum.load(con), self.cfg["momentum"], db.now())
@@ -224,6 +225,16 @@ VAULT_LOCK = threading.Lock()
 cooldown_until = 0.0
 
 
+# macOS ships a simplified regular-script (楷体) face as a preinstalled font asset that apps must activate before use.
+# The page asks for it by URL so the study characters render in Kai without activating anything; nothing is copied.
+KAI_GLOBS = ("PreinstalledAssetsV2/InstallWithOs/com_apple_MobileAsset_Font*/*/AssetData/Kai.ttf", "com_apple_MobileAsset_Font*/*/AssetData/Kai.ttf")
+
+
+def kai_font():
+    root = Path("/System/Library/AssetsV2")
+    return next((p for g in KAI_GLOBS for p in sorted(root.glob(g))), None)
+
+
 def fetch_audio(audio_id, wait=3):
     """Cached Tatoeba mp3. Tatoeba answers concurrent downloads with 429s and stalls, so fetch one at a time,
     give up after `wait` seconds in line, and back off for 30 s after a 429. The client falls back to TTS."""
@@ -337,6 +348,17 @@ def make_handler(app):
                     return self.send_json(400, {"error": str(e)})
                 except Exception as e:
                     return self.send_json(502, {"error": f"tts unavailable: {type(e).__name__}: {e}"})
+            if path == "/fonts/kai.ttf":
+                font = kai_font()
+                if not font:
+                    return self.send_json(404, {"error": "no system Kai font; the page falls back to Kaiti SC or PingFang"})
+                body = font.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "font/ttf")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "max-age=31536000, immutable")
+                self.end_headers()
+                return self.wfile.write(body)
             m = re.fullmatch(r"/audio/(\d+)", path)
             if m:
                 try:

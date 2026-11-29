@@ -199,9 +199,9 @@ def start_block(page, title, name):
 
 def session(page):
     page.locator("a.button.primary[href='#/session']").click()  # "Start today's session" after placement, "Start N-minute session" on home
-    start_block(page, "Cards · 8 minutes", "10-session-start")
+    start_block(page, "Cards, 8 minutes", "10-session-start")
     n, shots = 0, set()
-    transition = page.get_by_role("heading", name="Listen & read · 12 minutes")
+    transition = page.get_by_role("heading", name="Listen & read, 12 minutes")
     for _ in until(page, transition.is_visible, "cards"):
         if page.locator(".card.front").is_visible():
             if "front" not in shots:
@@ -221,9 +221,9 @@ def session(page):
         page.wait_for_timeout(100)
     print(f"  cards rated in block: {n}")
 
-    start_block(page, "Listen & read · 12 minutes", "14-listen-start")
+    start_block(page, "Listen & read, 12 minutes", "14-listen-start")
     k = 0
-    transition = page.get_by_role("heading", name="Speak · 10 minutes")
+    transition = page.get_by_role("heading", name="Speak, 10 minutes")
     for _ in until(page, transition.is_visible, "listen"):
         if page.locator(".listen.audio").is_visible():
             if k == 0:
@@ -245,7 +245,7 @@ def session(page):
     print(f"  sentences in listen block: {k}")
 
     with page.expect_response("**/api/shadow/items") as r:
-        start_block(page, "Speak · 10 minutes", "17-speak-start")
+        start_block(page, "Speak, 10 minutes", "17-speak-start")
     items = r.value.json()["sentences"]
     expect(page.locator(".speak")).to_be_visible()
     shot(page, "18-speak-ready")
@@ -308,7 +308,7 @@ def quick_session(page, ratings=12, easy=3):
     with page.expect_response("**/api/session/start") as r:
         page.get_by_role("link", name="5-minute session").click()
     start = r.value.json()
-    expect(page.get_by_role("heading", name="Cards · 5 minutes")).to_be_visible()
+    expect(page.get_by_role("heading", name="Cards, 5 minutes")).to_be_visible()
     page.keyboard.press("Enter")
     easy_words, new_words = [], []
     for n in range(ratings):
@@ -329,7 +329,7 @@ def quick_session(page, ratings=12, easy=3):
         if n < easy:
             easy_words.append(word)
     with page.expect_response("**/api/session/summary") as r:
-        page.get_by_role("button", name="Skip block →").click()
+        page.get_by_role("button", name="Skip this block").click()
     feedback = r.value.json()
     expect(page.get_by_role("heading", name="Session complete")).to_be_visible()
     shot(page, "32-quick-session-complete", full=True)
@@ -489,7 +489,7 @@ def history_journey(browser, db_path, tmp):
             fails.append(f"reminder check with today unmet: {unmet.stdout!r} {unmet.stderr[-300:]}")
 
         page.get_by_role("link", name="5-minute session").click()
-        expect(page.get_by_role("heading", name="Cards · 5 minutes")).to_be_visible()
+        expect(page.get_by_role("heading", name="Cards, 5 minutes")).to_be_visible()
         page.keyboard.press("Enter")
         rated, capped = 0, page.get_by_text("Today's reviews are done")
         for _ in until(page, capped.is_visible, "review-cap", seconds=60):
@@ -626,10 +626,10 @@ def resume_journey(browser, page, db_path):
     page.goto(url + "#/home")
     expect(session_link(page)).to_have_text("Start today's session")
     session_link(page).click()
-    expect(page.get_by_role("heading", name="Cards · 8 minutes")).to_be_visible()
+    expect(page.get_by_role("heading", name="Cards, 8 minutes")).to_be_visible()
     page.keyboard.press("Enter")
-    page.get_by_role("button", name="Skip block →").click()
-    expect(page.get_by_role("heading", name="Listen & read · 12 minutes")).to_be_visible()
+    page.get_by_role("button", name="Skip this block").click()
+    expect(page.get_by_role("heading", name="Listen & read, 12 minutes")).to_be_visible()
     page.keyboard.press("Enter")
     answer(page, 2)
     page.wait_for_timeout(1500)
@@ -654,10 +654,10 @@ def resume_journey(browser, page, db_path):
     p2.keyboard.press("Enter")
     answer(p2, 1)
     timer_text = p2.locator(".timer").inner_text()
-    p2.get_by_role("button", name="Skip block →").click()
-    expect(p2.get_by_role("heading", name="Speak · 10 minutes")).to_be_visible()
+    p2.get_by_role("button", name="Skip this block").click()
+    expect(p2.get_by_role("heading", name="Speak, 10 minutes")).to_be_visible()
     p2.keyboard.press("Enter")
-    p2.get_by_role("button", name="Skip block →").click()
+    p2.get_by_role("button", name="Skip this block").click()
     expect(p2.get_by_role("heading", name="Session complete")).to_be_visible()
     shot(p2, "28-resumed-session-complete")
     listening_tile = p2.locator(".tile", has_text="Listening").inner_text()
