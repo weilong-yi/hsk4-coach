@@ -99,11 +99,20 @@ def main():
                 print(f"  {n}: {rule}: {hit!r}")
             if r["overflow_x"]:
                 print(f"  {n}: horizontal overflow")
+    # Layout gates on the newest set: Home's main action comes first and above the fold (y < 300 at 1100x900).
+    rows, _ = results[-1]
+    layout = [f"{n}: primary action is control {r['primary_rank']} at y {r['primary_top']}" for n, r in rows.items()
+              if "home" in n and "first-run" not in n and (r["primary_rank"] != 0 or (r["primary_top"] or 9999) >= 300)]
+    if not rows:
+        layout.append(f"no screen facts (*.json) in {sets[-1]}: nothing was checked")
+    print(f"\nlayout: {len(layout)} findings")
+    for l in layout:
+        print("  " + l)
     bad = contrast_findings()
     print(f"\ncontrast (style.css now): {len(bad)} findings")
     for b in bad:
         print("  " + b)
-    sys.exit(1 if results[-1][1] or bad else 0)
+    sys.exit(1 if results[-1][1] or bad or layout else 0)
 
 
 if __name__ == "__main__":

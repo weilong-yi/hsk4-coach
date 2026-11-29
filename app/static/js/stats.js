@@ -159,8 +159,8 @@ export async function statsScreen(root) {
     h('figure', { class: 'viz-root' },
       h('figcaption', {}, h('b', {}, 'Does the schedule match your memory?'),
         h('span', {}, st.calibration_reviews >= CAL_MIN
-          ? `For ${plural(st.calibration_reviews, 'review')} of older cards: how likely the scheduler thought you were to remember, and how often you did.`
-          : `This fills in after ${CAL_MIN} reviews of cards older than a day. So far: ${num(st.calibration_reviews)}.`)),
+          ? `For ${plural(st.calibration_reviews, 'review')} of cards in review: how likely the scheduler thought you were to remember, and how often you did.`
+          : `This fills in after ${CAL_MIN} reviews of cards that have moved into review, past the first day's learning steps. So far: ${num(st.calibration_reviews)}.`)),
       st.calibration_reviews >= CAL_MIN ? table(['Expected to remember', 'Reviews', 'You remembered'],
         st.calibration.filter(b => b.n).map(b => [BIN[b.bin] || b.bin, b.n, pct(b.recalled)])) : null),
 
