@@ -83,13 +83,19 @@ def next_new_word(con, c, cfg, target_level=None):
     Never a review: showing a review word before the card would spoil its recall."""
     if not queue_counts(con, cfg, c, target_level)["new"]:
         return None
+    word = first_queued(con, c, target_level)
+    return c.lookup(word) if word else None
+
+
+def first_queued(con, c, target_level=None):
+    """The next unintroduced card: lowest HSK level first, then by frequency rank within the level."""
     queued = [r[0] for r in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")
               if r[0] in c.words and (target_level is None or c.words[r[0]]["lvl"] <= target_level)]
-    return c.lookup(min(queued, key=lambda w: c.words[w]["rank"])) if queued else None
+    return min(queued, key=lambda w: (c.words[w]["lvl"], c.words[w]["rank"])) if queued else None
 
 
 def next_card(con, c, cfg, exclude=None, target_level=None):
-    """Due cards (oldest first), then new cards up to the daily limit (by frequency rank),
+    """Due cards (oldest first), then new cards up to the daily limit (first_queued's order),
     then learning cards due within the learn-ahead window. Nothing once today's review cap is reached."""
     if not reviews_left(con, cfg):
         return None
@@ -98,10 +104,8 @@ def next_card(con, c, cfg, exclude=None, target_level=None):
     if due:
         return card_payload(con, c, due[0][1], due[0][2], False)
     if sum(i[:10] == today() for _, _, i in intro) < cfg["new_cards_per_day"]:
-        queued = [r[0] for r in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")
-                  if r[0] in c.words and (target_level is None or c.words[r[0]]["lvl"] <= target_level)]
-        if queued:
-            word = min(queued, key=lambda w: c.words[w]["rank"])
+        word = first_queued(con, c, target_level)
+        if word:
             return card_payload(con, c, word, new_card(word, due=utc), True)
     ahead = sorted((card.due, w, card) for w, card, _ in intro
                    if card.due <= utc + timedelta(minutes=cfg["learn_ahead_min"]))

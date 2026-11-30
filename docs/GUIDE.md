@@ -66,7 +66,7 @@ Click **Start today's session** on Home. The headline above it says what today h
 
 ### Cards (8 minutes)
 
-Flashcards scheduled by FSRS, a spaced-repetition method: words come back just before you would forget them. Reviews come first, then up to 8 new words a day. Reviews stop at 60 a day (see section 3).
+Flashcards scheduled by FSRS, a spaced-repetition method: words come back just before you would forget them. Reviews come first, then up to 8 new words a day. New words fill in the lowest level first, most common words first within each level, so you finish the HSK 2 words you don't know before you start on HSK 4. Reviews stop at 60 a day (see section 3).
 
 1. Listen to the word and try to recall its meaning before looking.
 2. Press **Space** to reveal the characters, pinyin, meaning and an example sentence.

@@ -167,6 +167,21 @@ class LevelsDomainTests(unittest.TestCase):
             self.assertEqual(st["words"]["queued"] + st["words"]["known_placement"], hsk2_total)
             con.close()
 
+    def test_new_words_come_lowest_level_first(self):
+        by_lvl = lambda l: sorted((w for w, d in CORPUS.words.items() if d["lvl"] == l), key=lambda w: CORPUS.words[w]["rank"])
+        rare2, common2, common4 = by_lvl(2)[-1], by_lvl(2)[0], by_lvl(4)[0]
+        self.assertLess(CORPUS.words[common4]["rank"], CORPUS.words[rare2]["rank"])
+        with tempfile.TemporaryDirectory() as d:
+            con = db.connect(Path(d) / "study.db")
+            with con:
+                con.executemany("INSERT INTO cards(word, fsrs_json, introduced_at) VALUES (?,?,NULL)",
+                                [(w, study.new_card(w).to_json()) for w in (common4, rare2, common2)])
+            self.assertEqual(study.next_new_word(con, CORPUS, CFG, 4)["w"], common2)
+            self.assertEqual(study.next_card(con, CORPUS, CFG, target_level=4)["w"], common2)
+            study.review(con, "S1", common2, 3, 500, {"block": "cards", "block_ms": 500})
+            self.assertEqual(study.next_new_word(con, CORPUS, CFG, 4)["w"], rare2)
+            con.close()
+
     def test_bundle_tutor_and_obsidian_level_scoping(self):
         with tempfile.TemporaryDirectory() as d:
             con = db.connect(Path(d) / "study.db")
