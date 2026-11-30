@@ -1,6 +1,6 @@
-# Using HSK 4 Coach
+# Using HanziPace
 
-This guide is for the learner. It covers starting the app, the placement test, the daily 30-minute session, speaking practice, the 5-minute minimum and your streak, progress, conversation practice, the Obsidian graph, and what to do when something goes wrong. For installation, see the [README](../README.md).
+This guide is for the learner. It covers starting the app, choosing your goal, the placement test, the daily 30-minute session, speaking practice, the 5-minute minimum and your streak, progress, conversation practice, the Obsidian graph, and what to do when something goes wrong. For installation, see the [README](../README.md).
 
 ## Start the app
 
@@ -14,13 +14,43 @@ Then open **http://localhost:8766** in Chrome or Safari. Keep the terminal open 
 
 Use `localhost`, not a file path. The microphone only works on a `localhost` address.
 
+### On your phone
+
+Start the app with `--lan`:
+
+```sh
+.venv/bin/python -m app.server --lan
+```
+
+It prints a Wi-Fi address such as `http://192.168.1.20:8766`. Open it on a phone on the same Wi-Fi, then use **Add to Home Screen** to get a HanziPace icon. The Mac has to stay on with the app running.
+
+The microphone needs HTTPS or `localhost`, so on the phone Speak and Conversation do not work. Use the phone for Cards and Listen & read, and the Mac for speaking. Both read the same progress file, so a session counts wherever you do it.
+
+## Choose your goal
+
+The goal is an HSK level and a date, shown as, for example, "HSK 4 by June 2027". Each level includes all the levels below it:
+
+| Goal | Words |
+|---|---|
+| HSK 1 | 294 |
+| HSK 2 | 491 |
+| HSK 3 | 978 |
+| HSK 4 | 1,950 |
+| HSK 5 | 3,497 |
+| HSK 6 | 5,181 |
+| HSK 7-9 | 10,057 |
+
+Before the placement test, Home shows the level and date at the top. Set them there first, because the test only asks about levels up to your goal. Later, change the goal with the level and date picker under your word count on Home or Progress, then click **Update**.
+
+Changing the goal never touches words you have started or marked as known. Raising it adds the new level's words as new cards. Lowering it removes the higher-level cards you have not started yet. Home, Progress, the pace and the Obsidian notes all follow the new goal.
+
 ## 1. Take the placement test (once, about 10 minutes)
 
 The first time you open the app, Home shows **Start placement**. The test decides which words you already know and which become flashcards.
 
 | Part | What you do | Keys |
 |---|---|---|
-| Vocabulary | Say whether you know each word. About 15 of them are made up, to catch guessing. | **Y** yes, **N** no (or → and ←) |
+| Vocabulary | Say whether you know each word, drawn from every level up to your goal: about 35 words for HSK 1 and up to 99 for higher goals. 15 of them are made up, to catch guessing. | **Y** yes, **N** no (or → and ←) |
 | Quick check | Pick the meaning of 5 words you said you knew. | **1**–**4**, then **Enter** |
 | Listening | Hear 10 sentences and pick what each one means. | **Space** replay, **1**–**4**, **Enter** |
 | Tones | Hear 12 two-syllable words and pick each syllable's tone. | **Space** replay, **1**–**4** per syllable, **Enter** |
@@ -28,7 +58,7 @@ The first time you open the app, Home shows **Start placement**. The test decide
 
 Answer honestly. Saying yes to a word you only half know marks it as known and you will never review it. If you are unsure, say no; the app will teach it.
 
-At the end, **Your starting profile** shows your estimate for each HSK level, words known, and your listening, tone and reading scores. You can take it again later with **Retake placement** at the bottom of **Progress**.
+At the end, **Your starting profile** shows your estimate for each HSK level up to your goal, words known, and your listening, tone and reading scores. You can take it again later with **Retake placement** at the bottom of **Progress**.
 
 ## 2. Do the daily session (30 minutes)
 
@@ -126,7 +156,7 @@ Saving the plan also sets a reminder on this Mac. At that time each day it shows
 
 ## 4. Check your progress
 
-- **Home** shows what today holds, today's first new word in its writing grid (田字格) with pinyin and meaning, your streak and calendar, today's rings, words started out of 1,950, and how many new words a day reach 1,950 by 1 June 2027.
+- **Home** shows what today holds, today's first new word in its writing grid (田字格) with pinyin and meaning, your streak and calendar, today's rings, words started out of your goal's total (1,950 for HSK 4), and how many new words a day reach it by your goal date.
 - **Progress** (top bar) shows your words and pace in plain sentences, your streak and freezes, the share of days you met the minimum over the last 7 and 28 days, minutes studied per day, cards reviewed, whether the review schedule matches your memory (after 20 reviews of older cards), your listening and speaking trends, and your reading speed.
 - **Reading check**, at the bottom of Progress, runs another timed read to track reading speed over time.
 - For a text report of the last week, streak and days met included: `.venv/bin/python tools/weekly.py` (add `--days 30` for a month).
@@ -168,7 +198,7 @@ Sentences with a native recording play that recording. Everything else is read b
 
 ## 8. Use the Obsidian graph
 
-The app mirrors HSK 1–4 into your Obsidian vault (the vault named in `app/config.json`, folder `HSK`). It updates automatically at the end of every block. To update by hand:
+The app mirrors every level up to your goal into your Obsidian vault (the vault named in `app/config.json`, folder `HSK`). It updates automatically at the end of every block. To update by hand:
 
 ```sh
 .venv/bin/python -m app.obsidian
@@ -199,6 +229,8 @@ Everything you have done is in `data/study.db`, and your recordings are in `data
 | "Recognition returned no transcript" | Speak a little louder and closer, then try again. The recording is still saved. |
 | No sound | Check the volume, then the internet connection (the neural voice needs it the first time). |
 | Page does not load | Make sure the terminal running the app is still open, and that you are on `http://localhost:8766`. |
+| Page does not load on the phone | Start the app with `--lan`, use the address it prints, and check that the phone is on the same Wi-Fi as the Mac. |
+| "Microphone requires HTTPS or localhost" on the phone | Expected over Wi-Fi. Do Speak and Conversation on the Mac. |
 | "Address already in use" when starting | The app is already running in another terminal. Use that one, or close it first. |
 | No reminder at the plan's time | Run `.venv/bin/python -m app.reminder --notify --print`. If it prints a `notify:` line, allow notifications for Script Editor in System Settings → Notifications (macOS shows script notifications under that name). If it says the minimum is met, there is nothing to remind you of. |
 | "The tutor is not available" | Check that Antigravity is signed in (run `agy` once and sign in), or start the local model: `brew services start ollama`. |
