@@ -1,5 +1,5 @@
-import { get } from './api.js';
-import { h, pct, num, plural, longDate } from './ui.js';
+import { get, post } from './api.js';
+import { h, pct, num, plural, longDate, syncBrand, goalSwitch } from './ui.js';
 import { freezeText } from './momentum.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -24,6 +24,7 @@ function niceMax(v) {
 const tip = h('div', { class: 'viz-tip', hidden: true });
 function hover(el, lines) {
   el.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
     tip.replaceChildren(...lines.map(([strong, rest]) => h('div', {}, h('b', {}, strong), rest ? ` ${rest}` : '')));
     tip.style.left = `${Math.min(window.innerWidth - 220, e.clientX + 14)}px`;
     tip.style.top = `${e.clientY + 14}px`;
@@ -126,8 +127,9 @@ const CAL_MIN = 20;  // reviews of older cards before the predicted-vs-remembere
 const BIN = { '0.00-0.50': 'under 50%', '0.50-0.70': '50 to 70%', '0.70-0.80': '70 to 80%', '0.80-0.90': '80 to 90%', '0.90-0.95': '90 to 95%', '0.95-1.00': 'over 95%' };
 
 export async function statsScreen(root) {
-  const st = await get('/api/stats');
-  const placement = (await get('/api/state')).placement;
+  const [st, state] = await Promise.all([get('/api/stats'), get('/api/state')]);
+  syncBrand(state.goal);
+  const placement = state.placement;
   const byDate = Object.fromEntries(st.per_day.map(d => [d.date, d]));
   const days = lastDays(WINDOW_DAYS).map(date => ({ date, label: shortDate(date), d: byDate[date] }));
   const w = st.words;
@@ -138,11 +140,16 @@ export async function statsScreen(root) {
 
   root.replaceChildren(h('section', { class: 'page stats' },
     h('h1', {}, 'Progress'),
-    h('p', { class: 'big-number' }, h('b', {}, num(w.started)), ` of ${num(w.target)} words started`),
+    h('p', { class: 'big-number' }, h('b', {}, num(w.started)), ` of ${num(w.target)} ${w.target_label} words started`),
     h('div', { class: 'meter wide' }, h('div', { style: `width:${(100 * w.started) / w.target}%` }), h('div', { class: 'solid', style: `width:${(100 * w.solid) / w.target}%` })),
     h('p', { class: 'muted' }, `${num(w.known_placement)} you knew at placement and ${plural(w.learning + w.mature, 'card')} you are learning. `,
       `${plural(pace, 'new word')} a day reaches ${num(w.target)} by ${longDate(w.target_date)}. `,
       w.projected_date ? `At your recent pace of ${num(w.recent_per_day)} a day you reach it on ${longDate(w.projected_date)}.` : 'You have not started new cards in the last two weeks.'),
+    goalSwitch(state.goal, async (target_level, target_date) => {
+      const res = await post('/api/goal', { target_level, target_date });
+      syncBrand(res.goal);
+      await statsScreen(root);
+    }),
     h('div', { class: 'stat-row' },
       stat('Streak', m.streak ? plural(m.streak, 'day') : 'None yet', freezeText(m)),
       shareStat('Minimum met, last 7 days', m.share.last7, 7),

@@ -2,11 +2,47 @@
 // pronounces erhua, tools/exp_erhua); else browser TTS in Tingting if the server cannot synthesise.
 // data/exp_speech.md E2.1: Tingting's STT error matched native audio (1.4% vs 3.2%); the other macOS voices were 12.8-42%.
 
-let current = null;
 let utterance = null;
 const failedNative = new Set();
 let source = null;  // what actually started playing last: 'server-tts', 'tatoeba:<id>' or 'browser:<voice>'
 export const playingSource = () => source;
+
+// One shared Audio element unlocked on the first user gesture so iOS Safari allows async playback after await fetch.
+const player = new Audio();
+player.playsInline = true;
+player.preload = 'auto';
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAAAAAA==';
+let activeId = 0;
+let playing = false;
+let unlocked = false;
+
+function unlockAudio() {
+  if (unlocked || playing) return;
+  const id = ++activeId;
+  unlocked = true;
+  player.muted = true;
+  player.src = SILENT_WAV;
+  const p = player.play();
+  if (p && p.then) {
+    p.then(() => {
+      if (activeId !== id) return;
+      player.pause();
+      player.muted = false;
+      player.removeAttribute('src');
+    }).catch(err => {
+      if (activeId === id) player.muted = false;
+      if (err && err.name === 'NotAllowedError') unlocked = false;
+    });
+  } else {
+    player.pause();
+    player.muted = false;
+    player.removeAttribute('src');
+  }
+}
+
+for (const ev of ['pointerdown', 'touchstart', 'keydown']) {
+  window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+}
 
 export const voicesReady = new Promise(resolve => {
   if (!('speechSynthesis' in window)) return resolve();
@@ -31,13 +67,13 @@ export function mandarinVoice() {
 
 export function stopAudio() {
   source = null;
-  if (current) {
-    current.onended = current.onerror = null;
-    current.pause();
-    current.removeAttribute('src');
-    current.load();
-    current = null;
-  }
+  playing = false;
+  activeId++;
+  player.onplaying = player.onended = player.onerror = null;
+  player.pause();
+  player.muted = false;
+  player.removeAttribute('src');
+  player.load();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
@@ -47,7 +83,8 @@ const ratePct = rate => Math.max(-50, Math.min(50, Math.round((rate - 1) * 100))
 export async function speak(text, opts = {}) {
   try {
     return await playUrl(`/tts?text=${encodeURIComponent(text)}&rate=${ratePct(opts.rate ?? 0.9)}`, 1, 'server-tts', 8000, opts.onStart);
-  } catch {
+  } catch (err) {
+    if (err && err.name === 'NotAllowedError') return { via: null, voice: null, status: 'blocked' };
     return speakBrowser(text, opts);
   }
 }
@@ -80,20 +117,39 @@ export function playNative(id, rate = 1) {
 function playUrl(url, rate, label, waitMs, onStart) {
   return new Promise((resolve, reject) => {
     stopAudio();
-    const a = new Audio(url);
-    current = a;
-    a.playbackRate = rate;
-    const fail = () => {
+    const id = ++activeId;
+    playing = true;
+    player.muted = false;
+    player.src = url;
+    player.playbackRate = rate;
+    const fail = err => {
       clearTimeout(timer);
-      if (current !== a) return;
+      if (activeId !== id) return;
       stopAudio();
-      reject(new Error(`audio unavailable: ${url}`));
+      const e = new Error(`audio unavailable: ${url}`);
+      if (err && err.name) e.name = err.name;
+      reject(e);
     };
-    const timer = setTimeout(fail, waitMs);
-    a.onplaying = () => { clearTimeout(timer); source = label; if (onStart) { onStart(); onStart = null; } };
-    a.onended = () => resolve({ via: label === 'server-tts' ? 'tts' : 'native', voice: label });
-    a.onerror = fail;
-    a.play().catch(fail);
+    const timer = setTimeout(() => fail(new Error('timeout')), waitMs);
+    player.onplaying = () => {
+      if (activeId !== id) return;
+      unlocked = true;
+      player.playbackRate = rate;
+      clearTimeout(timer);
+      source = label;
+      if (onStart) { onStart(); onStart = null; }
+    };
+    player.onended = () => {
+      if (activeId !== id) return;
+      clearTimeout(timer);
+      playing = false;
+      activeId++;
+      player.onplaying = player.onended = player.onerror = null;
+      resolve({ via: label === 'server-tts' ? 'tts' : 'native', voice: label });
+    };
+    player.onerror = () => fail();
+    const p = player.play();
+    if (p && p.catch) p.catch(fail);
   });
 }
 
@@ -102,7 +158,8 @@ export async function playSentence(s, { slow = false, voice } = {}) {
   if (s.audio && !failedNative.has(s.audio)) {
     try {
       return await playNative(s.audio, slow ? 0.75 : 1);
-    } catch {
+    } catch (err) {
+      if (err && err.name === 'NotAllowedError') return { via: null, voice: null, status: 'blocked' };
       failedNative.add(s.audio);
     }
   }

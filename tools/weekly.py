@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import db, stats  # noqa: E402
+from app import corpus, db, stats  # noqa: E402
 
 
 def pct(x):
@@ -23,7 +23,7 @@ def share(x, n):
 
 def report(s, days):
     w, out = s["words"], []
-    out.append(f"# HSK 4 coach: last {days} days (since {s['since']})\n")
+    out.append(f"# {w['target_label']} coach: last {days} days (since {s['since']})\n")
     out.append(f"**Words started** {w['started']} / {w['target']} ({w['known_placement']} known at placement, "
                f"{w['learning']} learning, {w['mature']} mature). **Solid** {w['solid']}.")
     out.append(f"**Pace** needed {w['needed_per_day']}/day for {w['days_left']} days to {w['target_date']}; "
@@ -63,7 +63,7 @@ def main():
     since = (date.today() - timedelta(days=args.days - 1)).isoformat()
     con = db.connect(args.db)
     cfg = json.loads((ROOT / "app" / "config.json").read_text())
-    s = stats.compute(con, cfg, since=since)
+    s = stats.compute(con, cfg, since=since, c=corpus.load())
     print(json.dumps(s, ensure_ascii=False, indent=1) if args.json else report(s, args.days))
 
 

@@ -21,6 +21,7 @@
   "bundle_known_share": 0.97,
   "bundle_sentences": 30,
   "shadow_sentences": 6,
+  "target_level": 4,
   "target_words": 1950,
   "target_date": "2027-06-01",
   "tts_voice": "zh-CN-YunxiNeural",

@@ -125,11 +125,56 @@ export const pct = x => (x == null ? '–' : `${Math.round(x * 100)}%`);
 
 // Plain-language formatting shared by every screen (tools/ui_check.py flags ISO dates, long decimals and "1 days").
 const parseDay = iso => new Date(`${iso.slice(0, 10)}T12:00:00`);
+export const monthYear = iso => parseDay(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 export const longDate = iso => parseDay(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 export const dayMonth = iso => parseDay(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 export const weekdayDate = d => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 export const num = n => Math.round(n).toLocaleString('en-GB');
 export const plural = (n, one, many = `${one}s`) => `${num(n)} ${Math.round(n) === 1 ? one : many}`;
+export const hskLabel = lvl => (Number(lvl) === 7 ? 'HSK 7-9' : `HSK ${lvl}`);
+export const hskRange = lvl => (Number(lvl) === 1 ? 'HSK 1' : Number(lvl) === 7 ? 'HSK 1-9' : `HSK 1-${lvl}`);
+
+export function syncBrand(goal) {
+  if (!goal) return;
+  const pill = document.getElementById('goal-pill');
+  if (pill) {
+    pill.textContent = goal.label;
+    pill.hidden = false;
+  }
+  document.title = `HanziPace (${goal.label})`;
+}
+
+export function goalSelect(goal, onChange) {
+  const levels = (goal.levels && goal.levels.length)
+    ? goal.levels
+    : [1, 2, 3, 4, 5, 6, 7].map(l => ({ level: l, label: hskLabel(l), words: null }));
+  const sel = h('select', { 'aria-label': 'Target level' }, levels.map(l =>
+    h('option', { value: l.level, selected: l.level === goal.target_level },
+      l.words != null ? `${l.label}, ${num(l.words)} words` : l.label)));
+  if (onChange) sel.addEventListener('change', () => onChange(Number(sel.value)));
+  return sel;
+}
+
+export function goalSwitch(goal, onSubmit) {
+  const sel = goalSelect(goal);
+  const dateIn = h('input', { type: 'date', value: goal.target_date, required: true, 'aria-label': 'Target date' });
+  const btn = h('button', { type: 'submit', class: 'small' }, 'Update');
+  const form = h('form', {
+    class: 'goal-form',
+    onsubmit: async e => {
+      e.preventDefault();
+      btn.disabled = true;
+      try {
+        await onSubmit(Number(sel.value), dateIn.value);
+      } catch (err) {
+        toast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    },
+  }, sel, dateIn, btn);
+  return h('details', { class: 'goal-switch' }, h('summary', {}, 'Change target'), form);
+}
 
 // A study word as it appears in a writing book: each character in Kai (the textbook model script) inside its own
 // 田字格 square, whose dashed cross shows the character's balance. The text stays plain for copying and tests.

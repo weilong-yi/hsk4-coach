@@ -70,7 +70,7 @@ def message(con, cfg, now):
 
 def notify(text):
     # The text goes in as an argument, so quotes in the cue cannot break the AppleScript.
-    subprocess.run(["osascript", "-e", "on run argv", "-e", 'display notification (item 1 of argv) with title "HSK 4 Coach"',
+    subprocess.run(["osascript", "-e", "on run argv", "-e", 'display notification (item 1 of argv) with title "HSK Coach"',
                     "-e", "end run", text], check=True)
 
 

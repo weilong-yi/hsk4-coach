@@ -1,15 +1,17 @@
-import { get } from './api.js';
+import { get, post } from './api.js';
 import { stopAudio } from './audio.js';
 import { placementScreen, readingScreen } from './placement.js';
 import { sessionScreen } from './session.js';
 import { statsScreen } from './stats.js';
 import { graphScreen } from './graph.js';
 import { talkScreen } from './conversation.js';
-import { h, Scope, toast, plural, num, longDate, weekdayDate, writeIn } from './ui.js';
+import { h, Scope, toast, plural, num, longDate, monthYear, weekdayDate, writeIn, hskLabel, syncBrand, goalSelect, goalSwitch } from './ui.js';
 import { pinyin } from './pinyin.js';
+import { calendarStrip, planView, ringRow, streakText, minimumText, freezeText } from './momentum.js';
 
 const short = en => en.split(/;\s*/).slice(0, 2).join('; ');  // the first senses fit under the word
-import { calendarStrip, planView, ringRow, streakText, minimumText, freezeText } from './momentum.js';
+
+export { hskLabel };
 
 // Home: what today holds and one button to start it. Streak, rings, progress and the plan sit quietly below.
 function todayHeadline(st) {
@@ -23,11 +25,41 @@ function todayHeadline(st) {
 
 async function homeScreen(root) {
   const st = await get('/api/state');
+  syncBrand(st.goal);
   if (!st.placement) {
+    const goal = st.goal;
+    const head = h('h1', {}, `${goal.label} by ${monthYear(goal.target_date)}`);
+    let pending = null;
+    const dateIn = h('input', { type: 'date', value: goal.target_date, required: true, 'aria-label': 'Target date' });
+    let sel;
+    const saveGoal = () => {
+      const target_level = Number(sel.value);
+      const target_date = dateIn.value || goal.target_date;
+      pending = post('/api/goal', { target_level, target_date }).then(res => {
+        syncBrand(res.goal);
+        head.textContent = `${res.goal.label} by ${monthYear(res.goal.target_date)}`;
+      }).catch(err => toast(err.message));
+      return pending;
+    };
+    sel = goalSelect(goal, saveGoal);
+    dateIn.addEventListener('change', saveGoal);
+    const startBtn = h('a', {
+      class: 'button primary big',
+      href: '#/placement',
+      onclick: async e => {
+        if (!pending) return;
+        e.preventDefault();
+        await pending;
+        location.hash = '#/placement';
+      },
+    }, 'Start placement');
     root.replaceChildren(h('section', { class: 'page intro' },
-      h('h1', {}, 'HSK 4 by June 2027'),
+      head,
       h('p', {}, 'Thirty minutes a day: cards, listening and reading, then speaking. First, a 10-minute placement finds what you already know.'),
-      h('a', { class: 'button primary big', href: '#/placement' }, 'Start placement')));
+      h('div', { class: 'goal-picker' },
+        h('label', { class: 'goal-field' }, 'Target level', sel),
+        h('label', { class: 'goal-field' }, 'Target date', dateIn)),
+      startBtn));
     return;
   }
   const w = await get('/api/stats').then(s => s.words);
@@ -53,10 +85,15 @@ async function homeScreen(root) {
       calendarStrip(m.days)),
     ringRow(m.today.rings),
     h('div', { class: 'home-progress' },
-      h('p', { class: 'big-number' }, h('b', {}, num(w.started)), ` of ${num(w.target)} words started`),
+      h('p', { class: 'big-number' }, h('b', {}, num(w.started)), ` of ${num(w.target)} ${w.target_label} words started`),
       h('div', { class: 'meter wide' }, h('div', { style: `width:${(100 * w.started) / w.target}%` }), h('div', { class: 'solid', style: `width:${(100 * w.solid) / w.target}%` })),
       h('p', { class: 'muted' }, `${plural(pace, 'new word')} a day reaches ${num(w.target)} by ${longDate(w.target_date)}.`,
-        w.recent_per_day ? ` Lately you start ${num(w.recent_per_day)} a day.` : '')),
+        w.recent_per_day ? ` Lately you start ${num(w.recent_per_day)} a day.` : ''),
+      goalSwitch(st.goal, async (target_level, target_date) => {
+        const res = await post('/api/goal', { target_level, target_date });
+        syncBrand(res.goal);
+        await homeScreen(root);
+      })),
     planView(m)));
 }
 
@@ -75,6 +112,8 @@ async function route() {
   window.scrollTo(0, 0);
   try {
     await (ROUTES[name] || homeScreen)(main, scope);
+    const pill = document.getElementById('goal-pill');
+    if (pill && pill.hidden) get('/api/state').then(st => syncBrand(st.goal)).catch(() => {});
   } catch (e) {
     console.error(e);
     toast(e.message);
@@ -84,4 +123,9 @@ async function route() {
 window.addEventListener('hashchange', route);
 window.addEventListener('pagehide', () => scope && scope.close());
 window.addEventListener('unhandledrejection', e => toast(e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
 route();

@@ -1,6 +1,6 @@
 """The HSK character graph, shared by the in-app Graph page and the Obsidian export.
 
-Nodes are Chinese spellings: words (HSK 1-4), characters (in those words), and components shared by at least
+Nodes are Chinese spellings: words (HSK), characters (in those words), and components shared by at least
 two characters (from Make Me a Hanzi). Typed edges:
   contains  word -> character
   part      character -> component, with role "sound", "meaning" or "part"
@@ -103,7 +103,7 @@ class Graph:
     def local(self, center, states, depth=1, cap=60):
         """Nodes within `depth` steps of center (BFS), the most frequent words kept when over `cap`."""
         if center not in self.r["noted"]:
-            raise ValueError(f"{center!r} is not in the HSK 1-4 graph")
+            raise ValueError(f"{center!r} is not in the HSK graph")
         dist, q = {center: 0}, deque([center])
         while q:
             n = q.popleft()

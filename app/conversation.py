@@ -13,11 +13,12 @@ from .corpus import han
 PREFIX = "C"
 
 
-def vocab(con, c):
+def vocab(con, c, target_level=4):
     known = study.known_set(con)
     focus = study.focus_words(con)
-    targets = sorted(focus, key=lambda w: (-focus[w], c.words[w]["rank"] if w in c.words else 9e9))[:4]
-    return tutor.Vocab(known, c.words, targets)
+    scoped = c.words_up_to(target_level)
+    targets = sorted((w for w in focus if w in scoped), key=lambda w: (-focus[w], scoped[w]["rank"]))[:4]
+    return tutor.Vocab(known, scoped, targets)
 
 
 def turns(con, session_id):
@@ -41,14 +42,14 @@ def public(e):
             "reply": r.get("reply", ""), "new": r.get("check", {}).get("new", []), "duration_s": r.get("duration_s", 0)}
 
 
-def reply(cfg, v, scenario, hist, key=None):
+def reply(cfg, v, scenario, hist, key=None, target_level=4):
     """The tutor's next line, from the configured backend, falling back to the other one if it is down."""
     conv = cfg["conversation"]
     order = list(dict.fromkeys([conv["backend"], *conv.get("fallbacks", tutor.BACKENDS)]))
     errors = []
     for b in order:
         try:
-            out = tutor.turn(b, v, scenario, hist, checked=conv.get("checked", True), key=key)
+            out = tutor.turn(b, v, scenario, hist, checked=conv.get("checked", True), key=key, target_level=target_level)
             # No synthesis here: the page asks /tts at once and that streams, so sound starts ~0.5 s later
             # instead of after the whole clip (~1 s).
             return {**out, "backend": b, "fallback_errors": errors}
@@ -57,12 +58,12 @@ def reply(cfg, v, scenario, hist, key=None):
     raise RuntimeError("no tutor backend answered: " + "; ".join(errors))
 
 
-def start(con, c, cfg, session_id, scenario):
+def start(con, c, cfg, session_id, scenario, target_level=4):
     if scenario not in tutor.SCENARIOS:
         raise ValueError(f"unknown scenario {scenario!r}")
     evs = turns(con, session_id)
     if not evs:
-        out = reply(cfg, vocab(con, c), scenario, [], session_id)
+        out = reply(cfg, vocab(con, c, target_level), scenario, [], session_id, target_level=target_level)
         with con:
             db.log_event(con, session_id, "converse", "open", {"scenario": scenario, **out}, out["ms"])
         evs = turns(con, session_id)
@@ -83,7 +84,7 @@ def save_wav(rec_dir, session_id, name, b64):
     return str(path), round(frames / 16000, 3)
 
 
-def turn(con, c, cfg, rec_dir, p):
+def turn(con, c, cfg, rec_dir, p, target_level=4):
     session_id, scenario = p["session_id"], p["scenario"]
     if not study.SESSION_ID.match(session_id) or not session_id.startswith(PREFIX) or scenario not in tutor.SCENARIOS:
         raise ValueError("bad conversation")
@@ -94,13 +95,14 @@ def turn(con, c, cfg, rec_dir, p):
     result = {"scenario": scenario, "transcript": transcript, "error": p.get("error"), "wav": wav, "duration_s": dur,
               **p.get("extra", {})}
     if transcript:
-        result.update(reply(cfg, vocab(con, c), scenario, history(evs) + [{"role": "user", "content": transcript}], session_id))
+        result.update(reply(cfg, vocab(con, c, target_level), scenario, history(evs) + [{"role": "user", "content": transcript}],
+                            session_id, target_level=target_level))
     with con:
         db.log_event(con, session_id, "converse", f"turn-{n}", result, p.get("ms"))
     return public({"item": f"turn-{n}", "result": result}) | {"backend": result.get("backend"), "ms": result.get("ms")}
 
 
-def summary(con, c, session_id):
+def summary(con, c, session_id, target_level=4):
     """What the learner did: turns, their share of the words spoken, recasts, and HSK words worth a card."""
     evs = turns(con, session_id)
     known = study.known_set(con)
@@ -109,7 +111,7 @@ def summary(con, c, session_id):
     mine, theirs = sum(len(han(s)) for s in said), sum(len(han(s)) for s in replies)
     fixes = [{"said": e["result"]["transcript"], "fix": e["result"]["fix"]} for e in evs
              if e["result"].get("fix") and e["result"].get("transcript") and han(e["result"]["fix"]) != han(e["result"]["transcript"])]
-    v = vocab(con, c)
+    v = vocab(con, c, target_level)
     words = []
     # Words the tutor used that are new to the learner, then words a recast gave them that they did not have.
     for e in evs:

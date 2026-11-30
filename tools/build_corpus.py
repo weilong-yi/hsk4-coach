@@ -1,7 +1,7 @@
-"""Build data/words.json and data/sentences.json from the raw downloads in data/raw.
+"""Build data/words.json, data/sentences.json, and data/gloss.json from the raw downloads in data/raw.
 
-Word:     {w, py, en, lvl (1-4 or 0 if not in HSK 1-4), rank (wordfreq rank, lower = more common)}
-Sentence: {id, zh, en, tok [words], lvl (max HSK level of its words, 9 = has a non-HSK-1-4 word), audio bool}
+Word:     {w, py, num, en, alt, lvl (1-7 for HSK 1 through 7-9), rank (wordfreq rank, lower = more common)}
+Sentence: {id, zh, en, tok [words], lvl (max HSK level of its words, 99 = has a non-HSK word), audio bool}
 """
 import bz2, csv, gzip, io, json, re, sys, tarfile
 from pathlib import Path
@@ -9,16 +9,22 @@ from pathlib import Path
 import jieba
 from wordfreq import top_n_list
 
-RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from app.corpus import repair_forms  # noqa: E402
+from app.levels import LEVELS, NON_HSK  # noqa: E402
+
+RAW = ROOT / "data" / "raw"
 OUT = RAW.parent
 csv.field_size_limit(sys.maxsize)
 
-# ---- HSK 3.0 (2025 revision, "newest-*") levels 1-4 ----
+# ---- HSK 3.0 (2025 revision, "newest-*") levels 1-7-9 ----
 hsk = json.load(open(RAW / "hsk_complete.json"))
 words = {}
 for e in hsk:
     lv = [int(l.split("-")[1]) for l in e.get("level", []) if l.startswith("newest-")]
-    if not lv or min(lv) > 4:
+    if not lv:
         continue
     f = e["forms"][0]
     words[e["simplified"]] = {"w": e["simplified"], "py": f["transcriptions"]["pinyin"],
@@ -27,6 +33,8 @@ for e in hsk:
 rank = {w: i for i, w in enumerate(top_n_list("zh", 60000))}
 for w in words.values():
     w["rank"] = rank.get(w["w"], 99999)
+
+repair_forms(words, RAW / "hsk_complete.json")
 
 # ---- CC-CEDICT, for glossing non-HSK words ----
 cedict, trad_chars, simp_chars = {}, set(), set()
@@ -76,7 +84,7 @@ for sid, zh in cmn.items():
     tok = [t for t in jieba.lcut(zh) if HAN.search(t)]
     if not tok:
         continue
-    lv = max((words[t]["lvl"] if t in words else 9) for t in tok)
+    lv = max((words[t]["lvl"] if t in words else NON_HSK) for t in tok)
     sents.append({"id": sid, "zh": zh, "en": en_of[sid], "tok": tok, "lvl": lv, "audio": audio.get(sid)})
 
 gloss = {}
@@ -89,8 +97,9 @@ json.dump(list(words.values()), open(OUT / "words.json", "w"), ensure_ascii=Fals
 json.dump(sents, open(OUT / "sentences.json", "w"), ensure_ascii=False)
 json.dump(gloss, open(OUT / "gloss.json", "w"), ensure_ascii=False)
 
-by = lambda k: {i: sum(1 for w in words.values() if w["lvl"] == i) for i in range(1, 5)}
-print("HSK words by level:", by(0), "total", len(words))
+by = {i: sum(1 for w in words.values() if w["lvl"] == i) for i in LEVELS}
+print("HSK words by level:", by, "total", len(words))
 print("sentences with English:", len(sents), " with native audio:", sum(1 for s in sents if s["audio"]))
-print("sentences fully inside HSK 1-4:", sum(1 for s in sents if s["lvl"] <= 4),
-      " of those with audio:", sum(1 for s in sents if s["lvl"] <= 4 and s["audio"]))
+print("sentences by level:", {i: sum(1 for s in sents if s["lvl"] == i) for i in (*LEVELS, NON_HSK)})
+print("sentences fully inside HSK 1-7-9:", sum(1 for s in sents if s["lvl"] != NON_HSK),
+      " of those with audio:", sum(1 for s in sents if s["lvl"] != NON_HSK and s["audio"]))

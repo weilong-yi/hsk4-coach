@@ -92,7 +92,10 @@ class Corpus:
         pool = self.by_word.get(word, [])
         return min(pool, key=cost) if pool else None
 
-    def bundle(self, known, rng, share=0.97, max_sents=None, max_chars=None, focus=None, exclude=()):
+    def words_up_to(self, target_level):
+        return {w: d for w, d in self.words.items() if d["lvl"] <= target_level}
+
+    def bundle(self, known, rng, share=0.97, max_sents=None, max_chars=None, focus=None, exclude=(), max_level=None):
         """Greedy bundle at >= `share` known tokens: take a one-unknown-HSK-word sentence whenever the running
         share allows, otherwise a fully known one. `focus` weights words to prefer (today's new and young cards)."""
         focus = focus or {}
@@ -103,7 +106,7 @@ class Corpus:
             unknown = [t for t in s["tok"] if t not in known]
             if not unknown:
                 full.append(s)
-            elif len(unknown) == 1 and unknown[0] in self.words:
+            elif len(unknown) == 1 and unknown[0] in self.words and (max_level is None or self.words[unknown[0]]["lvl"] <= max_level):
                 one.append(s)
         score = {s["id"]: sum(focus.get(t, 0) for t in set(s["tok"])) + 0.5 * (s["audio"] is not None) + 0.4 * rng.random()
                  for s in full + one}
@@ -154,7 +157,8 @@ def repair_forms(words, raw_path):
 def load(root=ROOT):
     data = root / "data"
     words = {w["w"]: w for w in json.load(open(data / "words.json"))}
-    repair_forms(words, data / "raw" / "hsk_complete.json")
+    if not any("alt" in w for w in words.values()):
+        repair_forms(words, data / "raw" / "hsk_complete.json")
     return Corpus(words=words, sents=json.load(open(data / "sentences.json")),
                   gloss=json.load(open(data / "gloss.json")),
                   pseudo=json.load(open(root / "app" / "pseudo_words.json")))

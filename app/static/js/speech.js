@@ -4,7 +4,9 @@
 const RATE = 16000;
 
 export const RECOGNITION_ERRORS = {
-  'not-allowed': 'Microphone access was blocked. Allow the mic for localhost in Chrome site settings, then try again.',
+  'not-allowed': 'Microphone access was blocked. Allow the mic in browser site settings, then try again.',
+  'insecure-context': 'Microphone requires HTTPS or localhost. On a phone over Wi-Fi, use HTTPS or stick to Cards and Listen.',
+  'worklet-unsupported': 'Audio recording is not supported in this browser.',
   'service-not-allowed': 'This browser does not allow speech recognition here. Your recording is still saved.',
   'no-speech': 'No speech was detected. Check that the right mic is selected and speak a little louder.',
   network: 'Speech recognition needs the internet (Chrome sends audio to Google). Your recording is still saved.',
@@ -60,11 +62,25 @@ export class Attempt {
   get transcript() { return this.final + this.interim; }
 
   async start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('insecure-context');
+    }
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false } });
     if (!this.live) return this.release();
-    this.ctx = new AudioContext({ sampleRate: RATE });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('worklet-unsupported');
+    try {
+      this.ctx = new AC({ sampleRate: RATE });
+    } catch {
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
+    if (!this.live) return this.release();
+    if (!this.ctx.audioWorklet) {
+      throw new Error(window.isSecureContext === false ? 'insecure-context' : 'worklet-unsupported');
+    }
     await this.ctx.audioWorklet.addModule('/recorder-worklet.js');
-    if (!this.live) return;
+    if (!this.live) return this.release();
     const node = new AudioWorkletNode(this.ctx, 'pcm-recorder');
     node.port.onmessage = e => { if (this.live) this.chunks.push(e.data); };
     this.ctx.createMediaStreamSource(this.stream).connect(node);

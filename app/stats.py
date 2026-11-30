@@ -2,7 +2,7 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
-from . import db, momentum, study
+from . import db, levels, momentum, study
 
 BLOCK_OF = {"card": "cards", "listen": "listen", "read_lookup": "listen", "shadow": "speak"}
 BLOCK_END = "block_end"  # item of the marker event each session block writes when it ends (time, skip, done, leave)
@@ -14,7 +14,7 @@ def mean(xs):
     return round(sum(xs) / len(xs), 3) if xs else None
 
 
-def compute(con, cfg, since=None):
+def compute(con, cfg, since=None, c=None):
     evs = [e for e in db.events(con) if since is None or e["ts"][:10] >= since]
     day = lambda e: e["ts"][:10]
 
@@ -68,19 +68,32 @@ def compute(con, cfg, since=None):
             reading.append({"date": day(e), "session_id": e["session_id"], "cpm": e["result"]["cpm"],
                             "chars": e["result"]["chars"], "accuracy": mean(qs)})
 
+    g = levels.goal(con, cfg, c)
+    lvl = g["target_level"]
     intro = study.introduced(con)
-    mature = sum((card.stability or 0) >= study.YOUNG_DAYS for _, card, _ in intro)
-    known = con.execute("SELECT COUNT(*) FROM known").fetchone()[0]
-    queued = con.execute("SELECT COUNT(*) FROM cards WHERE introduced_at IS NULL").fetchone()[0]
+    if c is not None:
+        in_goal = lambda w: w in c.words and c.words[w]["lvl"] <= lvl
+        intro_goal = [(w, card, i) for w, card, i in intro if in_goal(w)]
+        mature = sum((card.stability or 0) >= study.YOUNG_DAYS for _, card, _ in intro_goal)
+        known = sum(1 for (w,) in con.execute("SELECT word FROM known") if in_goal(w))
+        queued = sum(1 for (w,) in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL") if in_goal(w))
+        learning = len(intro_goal) - mature
+        started = known + len(intro_goal)
+    else:
+        mature = sum((card.stability or 0) >= study.YOUNG_DAYS for _, card, _ in intro)
+        known = con.execute("SELECT COUNT(*) FROM known").fetchone()[0]
+        queued = con.execute("SELECT COUNT(*) FROM cards WHERE introduced_at IS NULL").fetchone()[0]
+        learning = len(intro) - mature
+        started = known + len(intro)
     today = date.fromisoformat(study.today())
-    target_date = date.fromisoformat(cfg["target_date"])
+    target_date = date.fromisoformat(g["target_date"])
     days_left = max(1, (target_date - today).days)
-    started = known + len(intro)
     window = min(14, (today - min((date.fromisoformat(i[:10]) for _, _, i in intro), default=today)).days + 1)
     recent = sum(i[:10] >= (today - timedelta(days=window - 1)).isoformat() for _, _, i in intro) / window
-    remaining = max(0, cfg["target_words"] - started)
-    words = {"target": cfg["target_words"], "target_date": cfg["target_date"], "days_left": days_left,
-             "known_placement": known, "mature": mature, "learning": len(intro) - mature, "queued": queued,
+    remaining = max(0, g["target_words"] - started)
+    words = {"target": g["target_words"], "target_date": g["target_date"], "target_level": lvl,
+             "target_label": g["label"], "days_left": days_left,
+             "known_placement": known, "mature": mature, "learning": learning, "queued": queued,
              "started": started, "solid": known + mature,
              "needed_per_day": round(remaining / days_left, 2), "recent_per_day": round(recent, 2),
              "projected_date": (today + timedelta(days=round(remaining / recent))).isoformat() if recent and remaining else None}

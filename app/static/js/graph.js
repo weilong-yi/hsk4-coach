@@ -3,7 +3,7 @@
 // components are told apart by shape, so colour never carries identity alone. Every node is labelled.
 import { post } from './api.js';
 import { speak } from './audio.js';
-import { h, writeIn } from './ui.js';
+import { h, writeIn, hskLabel } from './ui.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
@@ -66,7 +66,7 @@ function nodeMark(n) {
   return s('rect', { x: -r + 1, y: -r + 1, width: 2 * r - 2, height: 2 * r - 2, rx: 2, class: `gn comp${big ? ' center' : ''}` });
 }
 
-const kindLabel = n => n.kind === 'word' ? `${STATE[n.state] || 'New'} word in HSK ${n.hsk}` : n.kind === 'character' ? 'Character, not an HSK word on its own' : 'Component';
+const kindLabel = n => n.kind === 'word' ? `${STATE[n.state] || 'New'} word in ${hskLabel(n.hsk)}` : n.kind === 'character' ? 'Character, not an HSK word on its own' : 'Component';
 const dot = n => n.kind === 'word' ? h('span', { class: `gdot ${SLOT[n.state] || 's1'}` }) : h('span', { class: `gdot ${n.kind}` });
 
 function legend() {
@@ -136,6 +136,7 @@ function drawGraph(data, tip) {
     g.append(nodeMark(n), s('text', { y: n.dist === 0 ? 36 : 27, class: `glabel${n.dist === 0 ? ' center' : ''}` }, n.id),
       s('circle', { r: 20, class: 'ghit' }));
     g.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
       tip.replaceChildren(h('div', {}, h('b', {}, n.id), ` ${n.pinyin}`), h('div', { class: 'gloss' }, n.meaning), h('div', { class: 'muted' }, kindLabel(n)));
       tip.style.left = `${Math.min(window.innerWidth - 240, e.clientX + 14)}px`;
       tip.style.top = `${e.clientY + 14}px`;
@@ -161,7 +162,7 @@ export async function graphScreen(root, scope) {
   try {
     data = await post('/api/graph', { node: center, depth });
   } catch (e) {
-    root.replaceChildren(h('section', { class: 'panel' }, head, h('p', {}, `${center} is not in the HSK 1-4 graph. Search for another word.`)));
+    root.replaceChildren(h('section', { class: 'panel' }, head, h('p', {}, `${center} is not in the HSK graph. Search for another word.`)));
     return;
   }
   root.replaceChildren(h('section', { class: 'panel graph-page viz-root' }, head, legend(),

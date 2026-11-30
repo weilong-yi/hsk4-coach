@@ -10,8 +10,8 @@ from . import conversation, corpus, db, momentum, tutor
 C = corpus.load()
 
 
-def vocab(known=("我", "你", "去", "了", "公园", "朋友", "什么", "吃", "跟", "谁", "周末", "上", "个", "哪"), targets=()):
-    return tutor.Vocab(known, {w["w"] if isinstance(w, dict) else w for w in C.words}, targets)
+def vocab(known=("我", "你", "去", "了", "公园", "朋友", "什么", "吃", "跟", "谁", "周末", "上", "个", "哪"), targets=(), target_level=4):
+    return tutor.Vocab(known, C.words_up_to(target_level), targets)
 
 
 def test_known_and_split_words_pass():

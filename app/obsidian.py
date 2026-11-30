@@ -1,4 +1,4 @@
-"""Export HSK 1-4 into an Obsidian vault as linked notes. study.db stays the source of truth; the vault mirrors it.
+"""Export HSK words into an Obsidian vault as linked notes. study.db stays the source of truth; the vault mirrors it.
 
 One note per Chinese spelling (a word, a character, or a shared component; 学 is both a word and a character).
 Typed links live in properties (characters, components, meaning, sound, sound_family, in_words) and are repeated
@@ -12,6 +12,7 @@ import argparse, json, re, sqlite3, unicodedata
 from collections import defaultdict
 from pathlib import Path
 
+from . import db, levels
 from .corpus import load
 from .graph import load_mmah, relations, toned
 
@@ -37,9 +38,9 @@ def card_states(db_path):
     return out
 
 
-def build_notes(c, states, mmah):
+def build_notes(c, states, mmah, target_level=None):
     """name -> {"props": dict, "body": str}. Pure: same inputs give byte-identical notes."""
-    words = c.words
+    words = c.words_up_to(target_level) if target_level is not None else c.words
     r = relations(words, mmah)
     chars, comp_of, sound_of, meaning_of = r["chars"], r["comp_of"], r["sound_of"], r["meaning_of"]
     uses, shared, noted, in_words, family = r["uses"], r["shared"], r["noted"], r["in_words"], r["family"]
@@ -83,9 +84,9 @@ def build_notes(c, states, mmah):
                 p["known_neighbors"] = len({k for ch in name for k in in_words.get(ch, []) + ([ch] if ch in words else [])} & known)
         kind_tag = f"hsk/{w['lvl']}" if w else "hsk/character" if is_char else "hsk/component"
         p["tags"] = [kind_tag] + ([f"state/{p['state']}"] if w else [])
-        ex = sorted((s for s in c.by_word.get(name, []) if s["lvl"] <= 4),
+        ex = sorted((s for s in c.by_word.get(name, []) if (s["lvl"] <= target_level if target_level is not None else s["lvl"] != levels.NON_HSK)),
                     key=lambda s: (s["audio"] is None, abs(len(s["zh"]) - 10), s["id"]))[:3] if w else []
-        body = [f"# {name}", f"**{p['pinyin']}** {p['meaning']}" + (f" · HSK {w['lvl']}" if w else ""), ""]
+        body = [f"# {name}", f"**{p['pinyin']}** {p['meaning']}" + (f" · {levels.label(w['lvl'])}" if w else ""), ""]
         body += [f"- {s}" for s in sections]
         if ex:
             body += ["", "## Examples"] + [f"> {s['zh']}  \n> {s['en']}\n" for s in ex]
@@ -176,8 +177,17 @@ def vault_path(vault_name):
     raise SystemExit(f"no Obsidian vault named {vault_name!r} in {reg}")
 
 
-def export(db_path, vault, folder_name, c=None):
-    notes = build_notes(c or load(), card_states(db_path), load_mmah())
+def export(db_path, vault, folder_name, c=None, target_level=None):
+    if target_level is None:
+        cfg = json.loads((ROOT / "app" / "config.json").read_text())
+        con = db.connect(db_path)
+        try:
+            target_level = levels.goal(con, cfg)["target_level"]
+        finally:
+            con.close()
+    else:
+        target_level = levels.parse_level(target_level)
+    notes = build_notes(c or load(), card_states(db_path), load_mmah(), target_level=target_level)
     folder = vault / folder_name
     changed = write_vault(notes, folder)
     write_base(folder)
@@ -189,8 +199,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=str(ROOT / "data" / "study.db"))
     ap.add_argument("--vault-path")
+    ap.add_argument("--level", type=int)
     a = ap.parse_args()
-    print(json.dumps(export(a.db, Path(a.vault_path) if a.vault_path else vault_path(cfg["vault"]), cfg["folder"]), ensure_ascii=False))
+    print(json.dumps(export(a.db, Path(a.vault_path) if a.vault_path else vault_path(cfg["vault"]), cfg["folder"], target_level=a.level), ensure_ascii=False))
 
 
 if __name__ == "__main__":

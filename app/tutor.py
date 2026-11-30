@@ -11,6 +11,8 @@ from pathlib import Path
 
 import jieba
 
+from . import levels
+
 HAN = re.compile(r"[一-鿿]")
 OLLAMA = "http://localhost:11434/api/chat"
 OLLAMA_MODEL = "qwen2.5:7b"
@@ -84,17 +86,17 @@ class Vocab:
                 "ok": not off and len(set(new) - set(self.targets)) <= MAX_NEW}
 
 
-def system_prompt(vocab, scenario):
+def system_prompt(vocab, scenario, target_level=4):
     s = SCENARIOS[scenario]
     words = " ".join(sorted(vocab.known))
     targets = "、".join(vocab.targets) or "none"
-    return f"""You are a patient Mandarin conversation partner for an adult learner preparing for HSK 4. They speak with a Beijing accent; erhua (这儿, 那儿, 一会儿, 玩儿) is correct.
+    return f"""You are a patient Mandarin conversation partner for an adult learner preparing for {levels.label(target_level)}. They speak with a Beijing accent; erhua (这儿, 那儿, 一会儿, 玩儿) is correct.
 
 Situation: {s['task']}
 
 Rules:
 - Speak only simplified Chinese, in short spoken sentences: at most 2 sentences and 30 characters per reply.
-- Use ONLY words from the learner's word list below, plus at most {MAX_NEW} words from HSK 1-4 they are learning. Never use rarer words, idioms or English.
+- Use ONLY words from the learner's word list below, plus at most {MAX_NEW} words from {levels.range_label(target_level)} they are learning. Never use rarer words, idioms or English.
 - Let the learner talk. End almost every reply with one open question (什么, 为什么, 怎么, 跟谁, 哪儿).
 - React to what the learner just said before asking anything new. Never ask the same question twice: if they did not answer it, drop it and follow their lead.
 - If the learner's last sentence had a mistake (word order, a missing 了 or 的, a wrong word), recast it: repeat their idea back correctly as part of your reply, never explain grammar. Keep their meaning; do not change their facts.
@@ -275,7 +277,7 @@ atexit.register(AGY_POOL.close_all)
 BACKENDS = {"ollama": ollama_chat, "agy": agy_chat}
 
 
-def turn(backend, vocab, scenario, history, checked=True, key=None):
+def turn(backend, vocab, scenario, history, checked=True, key=None, target_level=4):
     """One tutor reply. history: [{"role": "user"|"assistant", "content": text}] of spoken lines.
     key names the conversation, so `agy` can keep one live session for it.
     Returns {fix, reply, check, rewrites, ms}."""
@@ -284,7 +286,7 @@ def turn(backend, vocab, scenario, history, checked=True, key=None):
         chat = lambda m: AGY_POOL.chat(key, model or AGY_MODEL, m)
     else:
         chat = (lambda m: BACKENDS[name](m, model=model)) if model else BACKENDS[name]
-    msgs = [{"role": "system", "content": system_prompt(vocab, scenario)}, *history]
+    msgs = [{"role": "system", "content": system_prompt(vocab, scenario, target_level)}, *history]
     if not history:
         msgs.append({"role": "user", "content": "(Start the conversation with a greeting and your first question.)"})
     said = vocab.learner_words(m["content"] for m in history if m["role"] == "user")

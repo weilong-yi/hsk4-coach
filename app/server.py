@@ -1,13 +1,15 @@
-"""Local HSK 4 coach: stdlib HTTP server for app/static/ plus a JSON API over data/study.db.
+"""Local HanziPace server: stdlib HTTP server for app/static/ plus a JSON API over data/study.db.
 
     .venv/bin/python -m app.server            # http://localhost:8766
+    .venv/bin/python -m app.server --lan      # bind 0.0.0.0 and print Wi-Fi URL for phone
     .venv/bin/python -m app.server --db /tmp/x.db --port 8767 --launch-agents /tmp/agents
 """
-import argparse, json, signal, sys, mimetypes, urllib.parse, random, re, secrets, threading, time, urllib.error, urllib.request
+import argparse, json, os, signal, socket, sys, mimetypes, urllib.parse, random, re, secrets, threading, time, urllib.error, urllib.request
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import conversation, corpus, db, tutor, graph, momentum, obsidian, placement, reminder, stats, study, tts
+from . import conversation, corpus, db, graph, levels, momentum, obsidian, placement, reminder, stats, study, tts, tutor
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "app" / "static"
@@ -38,13 +40,40 @@ class App:
     def new_session(self, prefix):
         return f"{prefix}{db.now():%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"
 
+    def _target_level(self, con):
+        return levels.goal(con, self.cfg)["target_level"]
+
     # ---- API handlers: (app, body) -> JSON ----
 
     def state(self, con, _):
-        return {"placement": db.get_profile(con, "placement"), "config": self.cfg,
-                "queue": study.queue_counts(con, self.cfg), "known": len(study.known_set(con)),
+        g = levels.goal(con, self.cfg, self.c)
+        lvl = g["target_level"]
+        return {"placement": db.get_profile(con, "placement"), "config": self.cfg, "goal": g,
+                "queue": study.queue_counts(con, self.cfg, self.c, lvl), "known": len(study.known_set(con)),
                 "resume": study.resume_state(con, self.cfg), "momentum": self.momentum_state(con, None),
-                "next_new": study.next_new_word(con, self.c, self.cfg)}
+                "next_new": study.next_new_word(con, self.c, self.cfg, lvl)}
+
+    def goal_set(self, con, body):
+        lvl = levels.parse_level(body["target_level"])
+        cur = levels.goal(con, self.cfg)
+        raw_date = body.get("target_date")
+        if raw_date:
+            s = str(raw_date).strip()
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+                raise ValueError("target_date must be YYYY-MM-DD")
+            date.fromisoformat(s)
+            target_date = s
+        else:
+            target_date = cur["target_date"]
+        has_placement = db.get_profile(con, "placement") is not None
+        with con:
+            db.set_profile(con, "goal", {"target_level": lvl, "target_date": target_date})
+            if has_placement:
+                levels.sync_goal_cards(con, self.c, lvl)
+        if has_placement:
+            self.sync_vault(lvl)
+        g = levels.goal(con, self.cfg, self.c)
+        return {"goal": g, "queue": study.queue_counts(con, self.cfg, self.c, lvl)}
 
     def momentum_state(self, con, _):
         out = momentum.summary(momentum.load(con), self.cfg["momentum"], db.now())
@@ -67,21 +96,23 @@ class App:
         return {"plan": plan, "reminder": {"path": str(path)}}
 
     def placement_start(self, con, _):
-        items = placement.build(self.c, self.rng)
+        items = placement.build(self.c, self.rng, self._target_level(con))
         prefetch(it["audio"] for it in items["listen"])
         for rate in (-20, -10, 0):  # TONE_RATES in app/static/js/placement.js
             tts.prefetch((it["w"] for it in items["tone"]), self.cfg["tts_voice"], rate)
         return {"session_id": self.new_session("P"), **items}
 
     def placement_reading(self, con, body):
-        est = placement.vocab_estimate(self.c, db.events(con, body["session_id"]))
-        return placement.reading(self.c, placement.known_words(self.c, est), self.rng)
+        lvl = self._target_level(con)
+        est = placement.vocab_estimate(self.c, db.events(con, body["session_id"]), lvl)
+        return placement.reading(self.c, placement.known_words(self.c, est), self.rng, target_level=lvl)
 
     def placement_finish(self, con, body):
-        return placement.finish(con, self.c, body["session_id"])
+        return placement.finish(con, self.c, body["session_id"], self._target_level(con))
 
     def reading_start(self, con, _):
-        return {"session_id": self.new_session("R"), **placement.reading(self.c, study.known_set(con), self.rng)}
+        return {"session_id": self.new_session("R"),
+                **placement.reading(self.c, study.known_set(con), self.rng, target_level=self._target_level(con))}
 
     def session_start(self, con, body):
         """A quick session is a fresh 5-minute cards block (id prefix Q, never resumed). A daily session resumes
@@ -92,8 +123,9 @@ class App:
         else:
             resume = study.resume_state(con, self.cfg)
             sid, blocks = resume["session_id"] if resume else self.new_session("S"), self.cfg["blocks"]
-        return {"session_id": sid, "blocks": blocks, "queue": study.queue_counts(con, self.cfg), "resume": resume,
-                "obsidian": self.cfg.get("obsidian")}
+        return {"session_id": sid, "blocks": blocks,
+                "queue": study.queue_counts(con, self.cfg, self.c, self._target_level(con)),
+                "resume": resume, "obsidian": self.cfg.get("obsidian")}
 
     def session_summary(self, con, body):
         return momentum.feedback(momentum.load(con), body["session_id"], self.cfg["momentum"], db.now())
@@ -106,13 +138,14 @@ class App:
         return {"ok": True}
 
     def cards_next(self, con, body):
-        card = study.next_card(con, self.c, self.cfg, body.get("exclude"))
+        lvl = self._target_level(con)
+        card = study.next_card(con, self.c, self.cfg, body.get("exclude"), target_level=lvl)
         if card:
             tts.prefetch([card["w"]], self.cfg["tts_voice"], study.TTS_RATE["word"])
             if card.get("example") and not card["example"].get("audio"):
                 tts.prefetch([card["example"]["zh"]], self.cfg["tts_voice"], study.TTS_RATE["sentence"])
             return {"card": card}
-        q = study.queue_counts(con, self.cfg)
+        q = study.queue_counts(con, self.cfg, self.c, lvl)
         return {"card": None, "capped": q["capped"], "later": q["later"]}
 
     def cards_review(self, con, body):
@@ -120,7 +153,7 @@ class App:
             raise ValueError("rating must be 1-4")
         return study.review(con, body["session_id"], body["word"], body["rating"], body.get("ms"), body.get("extra", {}))
 
-    def sync_vault(self):
+    def sync_vault(self, target_level=None):
         """Mirror study.db into the Obsidian vault in the background (about 0.2 s). Skipped if the vault is absent."""
         cfg = self.cfg.get("obsidian")
         if not cfg or not self.real_db:
@@ -129,7 +162,7 @@ class App:
         def run():
             with VAULT_LOCK:
                 try:
-                    out = obsidian.export(self.db_path, obsidian.vault_path(cfg["vault"]), cfg["folder"], self.c)
+                    out = obsidian.export(self.db_path, obsidian.vault_path(cfg["vault"]), cfg["folder"], self.c, target_level=target_level)
                     print(f"obsidian: {out['changed']} of {out['notes']} notes updated", flush=True)
                 except (SystemExit, OSError) as e:
                     print(f"obsidian: skipped ({e})", flush=True)
@@ -137,14 +170,14 @@ class App:
         threading.Thread(target=run, daemon=True).start()
 
     def block_end(self, con, body):
-        self.sync_vault()
+        self.sync_vault(self._target_level(con))
         with con:
             db.log_event(con, body["session_id"], BLOCK_ACTIVITY[body["block"]], stats.BLOCK_END,
                          {"block": body["block"], "block_ms": body["block_ms"], "reason": body["reason"]})
         return {"ok": True}
 
     def bundle(self, con, _):
-        sents = study.listen_bundle(con, self.c, self.cfg, self.rng)
+        sents = study.listen_bundle(con, self.c, self.cfg, self.rng, target_level=self._target_level(con))
         prefetch(s["audio"] for s in sents)
         tts.prefetch((s["zh"] for s in sents if not s["audio"]), self.cfg["tts_voice"], study.TTS_RATE["sentence"])
         return {"sentences": sents}
@@ -153,7 +186,7 @@ class App:
         return study.lookup(con, self.c, body["session_id"], body["word"], body.get("ms"), body.get("extra", {}))
 
     def shadow_items(self, con, body):
-        sents = study.shadow_items(con, self.c, self.cfg, body["session_id"], self.rng)
+        sents = study.shadow_items(con, self.c, self.cfg, body["session_id"], self.rng, target_level=self._target_level(con))
         tts.prefetch((s["zh"] for s in sents if not s["audio"]), self.cfg["tts_voice"], study.TTS_RATE["sentence"])
         return {"sentences": sents}
 
@@ -173,13 +206,13 @@ class App:
 
     def converse_start(self, con, body):
         sid = body.get("session_id") or self.new_session(conversation.PREFIX)
-        return conversation.start(con, self.c, self.cfg, sid, body["scenario"])
+        return conversation.start(con, self.c, self.cfg, sid, body["scenario"], target_level=self._target_level(con))
 
     def converse_turn(self, con, body):
-        return conversation.turn(con, self.c, self.cfg, self.rec_dir, body)
+        return conversation.turn(con, self.c, self.cfg, self.rec_dir, body, target_level=self._target_level(con))
 
     def converse_summary(self, con, body):
-        return conversation.summary(con, self.c, body["session_id"])
+        return conversation.summary(con, self.c, body["session_id"], target_level=self._target_level(con))
 
     def converse_cards(self, con, body):
         return conversation.add_cards(con, self.c, body.get("words", []))
@@ -188,11 +221,12 @@ class App:
         return {"scenarios": [{"id": k, **v} for k, v in conversation.tutor.SCENARIOS.items()], "backend": self.cfg["conversation"]["backend"]}
 
     def stats(self, con, _):
-        return stats.compute(con, self.cfg)
+        return stats.compute(con, self.cfg, c=self.c)
 
 
 ROUTES = {
     ("GET", "/api/state"): App.state,
+    ("POST", "/api/goal"): App.goal_set,
     ("POST", "/api/placement/start"): App.placement_start,
     ("POST", "/api/placement/reading"): App.placement_reading,
     ("POST", "/api/placement/finish"): App.placement_finish,
@@ -286,11 +320,13 @@ def make_handler(app):
             if args[1:2] != ("200",) or "/api/" in self.path and not self.path.startswith("/api/state"):
                 super().log_message(fmt, *args)
 
-        def send(self, code, body, ctype):
+        def send(self, code, body, ctype, extra_headers=None):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            for k, v in (extra_headers or {}).items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
 
@@ -368,22 +404,52 @@ def make_handler(app):
             file = (STATIC / (path.lstrip("/") or "index.html")).resolve()
             if not file.is_relative_to(STATIC) or not file.is_file():
                 return self.send_json(404, {"error": "not found"})
-            ctype = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
-            self.send(200, file.read_bytes(), ctype + ("; charset=utf-8" if ctype.startswith(("text/", "application/javascript")) else ""))
+            ctype = "application/manifest+json" if file.suffix == ".webmanifest" else (mimetypes.guess_type(file.name)[0] or "application/octet-stream")
+            if ctype.startswith(("text/", "application/javascript", "application/manifest+json")):
+                ctype += "; charset=utf-8"
+            extra = {"Service-Worker-Allowed": "/"} if path == "/sw.js" else None
+            self.send(200, file.read_bytes(), ctype, extra)
 
     return Handler
+
+
+def lan_ip():
+    for addr in (("10.255.255.255", 1), ("8.8.8.8", 80)):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(addr)
+                ip = s.getsockname()[0]
+                if ip and not ip.startswith("127."):
+                    return ip
+        except OSError:
+            pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127."):
+                return ip
+    except OSError:
+        pass
+    return None
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=str(ROOT / "data" / "study.db"))
     ap.add_argument("--config", default=str(ROOT / "app" / "config.json"))
-    ap.add_argument("--port", type=int, default=8766)
+    ap.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8766")))
+    ap.add_argument("--lan", action="store_true", help="bind 0.0.0.0 and print the local Wi-Fi URL")
     ap.add_argument("--launch-agents", help="write the reminder LaunchAgent here without loading it (tests)")
     args = ap.parse_args()
+    host = "0.0.0.0" if args.lan else args.host
     app = App(args.db, args.config, args.launch_agents)
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(app))
-    print(f"HSK 4 coach on http://localhost:{args.port}  (db {app.db_path})", flush=True)
+    srv = ThreadingHTTPServer((host, args.port), make_handler(app))
+    shown_host = "localhost" if host in ("127.0.0.1", "0.0.0.0") else host
+    print(f"HanziPace on http://{shown_host}:{args.port}  (db {app.db_path})", flush=True)
+    if args.lan or host == "0.0.0.0":
+        ip = lan_ip()
+        print(f"LAN URL: http://{ip or '<this-mac-ip>'}:{args.port}", flush=True)
     # SIGTERM (kill, e2e) exits through atexit, so live tutor sessions (agy processes) are closed, not orphaned.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:

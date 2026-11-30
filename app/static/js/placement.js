@@ -1,7 +1,7 @@
-import { post, logEvent } from './api.js';
+import { get, post, logEvent } from './api.js';
 import { playSentence, speak, mandarinVoice, playingSource, voicesReady } from './audio.js';
 import { pinyin } from './pinyin.js';
-import { h, step, choices, nextButton, kbd, elapsed, pct, writeIn } from './ui.js';
+import { h, step, choices, nextButton, kbd, elapsed, pct, writeIn, hskLabel, hskRange, syncBrand } from './ui.js';
 
 const PARTS = ['Vocabulary', 'Listening', 'Tones', 'Reading'];
 const TONE_MARKS = ['ā', 'á', 'ǎ', 'à'];
@@ -44,7 +44,8 @@ async function vocab(scope, root, sid, items) {
 
 // Spot-check five claimed words, highest levels first, round-robin across levels.
 function spotPicks(items) {
-  const byLevel = [4, 3, 2, 1].map(l => items.filter(it => !it.pseudo && it.claimed && it.lvl === l));
+  const levels = [...new Set(items.filter(it => !it.pseudo && it.claimed).map(it => it.lvl))].sort((a, b) => b - a);
+  const byLevel = levels.map(l => items.filter(it => !it.pseudo && it.claimed && it.lvl === l));
   const out = [];
   while (out.length < 5 && byLevel.some(b => b.length)) for (const b of byLevel) if (b.length && out.length < 5) out.push(b.shift());
   return out;
@@ -165,10 +166,11 @@ export async function readingTest(scope, root, sid, bundle) {
 
 function results(root, p) {
   const lv = p.levels;
+  const lvls = Object.keys(lv).map(Number).sort((a, b) => a - b);
   root.replaceChildren(h('section', { class: 'panel' },
     h('h1', {}, 'Your starting profile'),
-    h('div', { class: 'levels' }, [1, 2, 3, 4].map(l => h('div', { class: 'level' },
-      h('span', {}, `HSK ${l}`),
+    h('div', { class: 'levels' }, lvls.map(l => h('div', { class: 'level' },
+      h('span', {}, hskLabel(l)),
       h('div', { class: 'meter' }, h('div', { style: `width:${lv[l].corrected * 100}%` })),
       h('span', {}, `${pct(lv[l].corrected)} ${lv[l].corrected >= 0.9 ? 'known' : lv[l].corrected > 0 ? 'partly known' : ''}`)))),
     h('p', { class: 'muted' }, `You said yes to ${p.false_alarm.claimed} of ${p.false_alarm.n} made-up words, so ${pct(p.false_alarm.rate)} was taken off each level. `,
@@ -185,8 +187,11 @@ export const tile = (label, value, sub) => h('div', { class: 'tile' }, h('div', 
 
 export async function placementScreen(root, scope) {
   await voicesReady;
+  const st = await get('/api/state');
+  syncBrand(st.goal);
+  const range = (st.goal && st.goal.range_label) || hskRange(st.goal ? st.goal.target_level : 4);
   await intro(scope, root, 'Placement test (about 10 minutes)', [
-    'Four parts: a yes/no vocabulary check across HSK 1-4, listening for meaning, telling tones apart, and a short timed read.',
+    `Four parts: a yes/no vocabulary check across ${range}, listening for meaning, telling tones apart, and a short timed read.`,
     'Answer honestly and quickly. The result sets which words start as known and which queue as new cards.',
     'Turn your sound on. Keyboard shortcuts are shown on every button.']);
   const p = await post('/api/placement/start');

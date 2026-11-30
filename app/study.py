@@ -64,26 +64,31 @@ def reviews_left(con, cfg):
     return max(0, m["max_reviews_per_day"] - done)
 
 
-def queue_counts(con, cfg):
+def queue_counts(con, cfg, c=None, target_level=None):
     """Reviews and new words left for today within the review cap; `later` is the due backlog beyond it."""
     utc, intro = datetime.now(timezone.utc), introduced(con)
     new_today = sum(i[:10] == today() for _, _, i in intro)
-    queued = con.execute("SELECT COUNT(*) FROM cards WHERE introduced_at IS NULL").fetchone()[0]
+    if c is not None and target_level is not None:
+        queued = sum(1 for (w,) in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")
+                     if w in c.words and c.words[w]["lvl"] <= target_level)
+    else:
+        queued = con.execute("SELECT COUNT(*) FROM cards WHERE introduced_at IS NULL").fetchone()[0]
     due, left = sum(card.due <= utc for _, card, _ in intro), reviews_left(con, cfg)
     return {"due": min(due, left), "later": max(0, due - left), "capped": left == 0,
             "new": min(queued, max(0, cfg["new_cards_per_day"] - new_today), left - min(due, left)), "queued": queued}
 
 
-def next_new_word(con, c, cfg):
+def next_new_word(con, c, cfg, target_level=None):
     """The first new word today's session will teach (next_card's rule), or None when no new words are due.
     Never a review: showing a review word before the card would spoil its recall."""
-    if not queue_counts(con, cfg)["new"]:
+    if not queue_counts(con, cfg, c, target_level)["new"]:
         return None
-    queued = [r[0] for r in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")]
+    queued = [r[0] for r in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")
+              if r[0] in c.words and (target_level is None or c.words[r[0]]["lvl"] <= target_level)]
     return c.lookup(min(queued, key=lambda w: c.words[w]["rank"])) if queued else None
 
 
-def next_card(con, c, cfg, exclude=None):
+def next_card(con, c, cfg, exclude=None, target_level=None):
     """Due cards (oldest first), then new cards up to the daily limit (by frequency rank),
     then learning cards due within the learn-ahead window. Nothing once today's review cap is reached."""
     if not reviews_left(con, cfg):
@@ -93,7 +98,8 @@ def next_card(con, c, cfg, exclude=None):
     if due:
         return card_payload(con, c, due[0][1], due[0][2], False)
     if sum(i[:10] == today() for _, _, i in intro) < cfg["new_cards_per_day"]:
-        queued = [r[0] for r in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")]
+        queued = [r[0] for r in con.execute("SELECT word FROM cards WHERE introduced_at IS NULL")
+                  if r[0] in c.words and (target_level is None or c.words[r[0]]["lvl"] <= target_level)]
         if queued:
             word = min(queued, key=lambda w: c.words[w]["rank"])
             return card_payload(con, c, word, new_card(word, due=utc), True)
@@ -138,12 +144,12 @@ def focus_words(con):
     return out
 
 
-def listen_bundle(con, c, cfg, rng, exclude=()):
+def listen_bundle(con, c, cfg, rng, exclude=(), target_level=None):
     cutoff = (db.now() - timedelta(days=7)).isoformat()
     recent = {int(r[0]) for r in con.execute("SELECT item FROM events WHERE activity='listen' AND item!='block_end' AND ts>=?", (cutoff,))}
     known, focus = known_set(con), focus_words(con)
     sents = c.bundle(known, rng, share=cfg["bundle_known_share"], max_sents=cfg["bundle_sentences"],
-                     focus=focus, exclude=recent | set(exclude))
+                     focus=focus, exclude=recent | set(exclude), max_level=target_level)
     return [{**sentence_payload(c, s),
              "marks": {t: "new" if t not in known else "focus" for t in s["tok"] if t not in known or focus.get(t) == 3}}
             for s in sents]
@@ -207,13 +213,13 @@ def session_tally(evs):
             "scores": [r["score"] for r in of("shadow") if r.get("score") is not None]}
 
 
-def shadow_items(con, c, cfg, session_id, rng):
+def shadow_items(con, c, cfg, session_id, rng, target_level=None):
     """Today's listened sentences to shadow, minus any already shadowed in this session (so a resumed block continues)."""
     seen = list(dict.fromkeys(e["item"] for e in db.events(con, session_id, "listen") if e["item"] != "block_end"))
     done = {int(e["item"]) for e in db.events(con, session_id, "shadow") if e["item"] != "block_end"}
     pool = [c.by_id[int(i)] for i in seen if int(i) in c.by_id]
     if len(pool) < cfg["shadow_sentences"]:
-        pool += [c.by_id[s["id"]] for s in listen_bundle(con, c, cfg, rng, exclude={s["id"] for s in pool})]
+        pool += [c.by_id[s["id"]] for s in listen_bundle(con, c, cfg, rng, exclude={s["id"] for s in pool}, target_level=target_level)]
     pool.sort(key=lambda s: (s["audio"] is None, abs(len(han(s["zh"])) - 10)))
     return [sentence_payload(c, s) for s in pool[:cfg["shadow_sentences"]] if s["id"] not in done]
 

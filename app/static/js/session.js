@@ -2,7 +2,7 @@ import { get, post, logEvent } from './api.js';
 import { playSentence, speak, mandarinVoice, playingSource, stopAudio, voicesReady } from './audio.js';
 import { pinyin } from './pinyin.js';
 import { Attempt, errorMessage, blobToBase64 } from './speech.js';
-import { h, step, BlockTimer, kbd, nextButton, elapsed, pct, toast, plural, writeIn } from './ui.js';
+import { h, step, BlockTimer, kbd, nextButton, elapsed, pct, toast, plural, writeIn, hskLabel, syncBrand } from './ui.js';
 import { tile } from './placement.js';
 import { todayView, progressView } from './momentum.js';
 
@@ -92,7 +92,7 @@ function reviewCard(ctx, card) {
 
 const badge = card => h('div', { class: 'badges' },
   card.new ? h('span', { class: 'badge new' }, 'New') : h('span', { class: 'badge' }, card.state === 'Review' ? 'Review' : 'Learning'),
-  h('span', { class: 'badge' }, `HSK ${card.lvl}`));
+  h('span', { class: 'badge' }, hskLabel(card.lvl)));
 
 async function listenBlock(ctx) {
   while (!ctx.timer.expired) {
@@ -130,7 +130,7 @@ function listenItem(ctx, s) {
         h('div', { class: 'row' }, h('span', { class: 'hanzi md' }, word), pinyin(info.num, 'py lg'),
           h('button', { class: 'small', onclick: () => speak(word) }, '▶')),
         h('p', { class: 'gloss' }, info.en || 'No dictionary gloss.'),
-        h('p', { class: 'muted' }, info.lvl ? `HSK ${info.lvl}.` : 'Not in HSK 1-4.', info.added ? ' Added to your cards.' : ''),
+        h('p', { class: 'muted' }, info.lvl ? `${hskLabel(info.lvl)}.` : 'Not in HSK.', info.added ? ' Added to your cards.' : ''),
         info.lvl ? h('a', { class: 'graph-link', href: `#/graph/${encodeURIComponent(word)}`, target: '_blank', rel: 'noopener' }, 'Show in graph') : null,
         ctx.obsidian && info.lvl ? h('a', { class: 'obsidian-link', href: obsidianUri(ctx.obsidian, word) }, 'Open in Obsidian') : null);
       pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, r.left))}px`;
@@ -300,6 +300,7 @@ const fmtMs = ms => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) 
 export async function sessionScreen(root, scope) {
   await voicesReady;
   const state = await get('/api/state');
+  syncBrand(state.goal);
   if (!state.placement) {
     root.replaceChildren(h('section', { class: 'panel intro' }, h('h1', {}, 'Take the placement first'),
       h('p', {}, 'The session is built from your profile.'), h('a', { class: 'button primary', href: '#/placement' }, 'Start placement')));
