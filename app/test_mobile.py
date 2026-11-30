@@ -49,7 +49,6 @@ class MobilePwaServerTests(unittest.TestCase):
             self.assertIn('rel="apple-touch-icon" href="/icons/icon-180.png"', html)
             self.assertIn('rel="manifest" href="/manifest.webmanifest"', html)
             self.assertIn("HanziPace", html)
-            self.assertIn('id="goal-pill"', html)
 
             status, headers, body = raw_http_call(handler, "GET", "/manifest.webmanifest")
             self.assertEqual(status, 200)

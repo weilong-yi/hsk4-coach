@@ -136,11 +136,6 @@ export const hskRange = lvl => (Number(lvl) === 1 ? 'HSK 1' : Number(lvl) === 7 
 
 export function syncBrand(goal) {
   if (!goal) return;
-  const pill = document.getElementById('goal-pill');
-  if (pill) {
-    pill.textContent = goal.label;
-    pill.hidden = false;
-  }
   document.title = `HanziPace (${goal.label})`;
 }
 

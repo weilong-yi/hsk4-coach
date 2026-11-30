@@ -112,8 +112,6 @@ async function route() {
   window.scrollTo(0, 0);
   try {
     await (ROUTES[name] || homeScreen)(main, scope);
-    const pill = document.getElementById('goal-pill');
-    if (pill && pill.hidden) get('/api/state').then(st => syncBrand(st.goal)).catch(() => {});
   } catch (e) {
     console.error(e);
     toast(e.message);

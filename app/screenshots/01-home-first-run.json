@@ -1,10 +1,10 @@
 {
- "text": "HSK 4 by June 2027\n\nThirty minutes a day: cards, listening and reading, then speaking. First, a 10-minute placement finds what you already know.\n\nStart placement",
- "controls": 1,
+ "text": "HSK 4 by June 2027\n\nThirty minutes a day: cards, listening and reading, then speaking. First, a 10-minute placement finds what you already know.\n\nTarget level\nHSK 1, 294 words\nHSK 2, 491 words\nHSK 3, 978 words\nHSK 4, 1,950 words\nHSK 5, 3,497 words\nHSK 6, 5,181 words\nHSK 7-9, 10,057 words\nTarget date\nStart placement",
+ "controls": 3,
  "primary": {
   "label": "Start placement",
-  "top": 264,
-  "rank": 0
+  "top": 358,
+  "rank": 2
  },
  "viewport": {
   "w": 1100,
