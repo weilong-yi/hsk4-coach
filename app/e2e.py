@@ -430,7 +430,7 @@ def history_journey(browser, db_path, tmp):
         seen = momentum_text(page)
         cells = Counter(c.split()[1] for c in page.locator(".calendar .weeks .day").evaluate_all("els => els.map(e => e.className)"))
         ahead = 6 - today.weekday()
-        want = {"none": 7 - ahead, "met": 19, "missed": 1, "frozen": 1, **({"future": ahead} if ahead else {})}
+        want = {"met": 19, "missed": 1, "frozen": 1, **({"none": 7 - ahead, "future": ahead} if ahead else {})}
         if dict(cells) != want:
             fails.append(f"calendar cells {dict(cells)}, expected {want}")
         if seen["streak"] != "16-day streak" or seen["freezes"] != "1 freeze saved. The next one comes after 5 more days in a row.":
