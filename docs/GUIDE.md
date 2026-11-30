@@ -68,8 +68,8 @@ Click **Start today's session** on Home. The headline above it says what today h
 
 Flashcards scheduled by FSRS, a spaced-repetition method: words come back just before you would forget them. Reviews come first, then up to 8 new words a day. New words fill in the lowest level first, most common words first within each level, so you finish the HSK 2 words you don't know before you start on HSK 4. Reviews stop at 60 a day (see section 3).
 
-1. Listen to the word and try to recall its meaning before looking.
-2. Press **Space** to reveal the characters, pinyin, meaning and an example sentence.
+1. Read the characters, hear the word, and try to recall its meaning.
+2. Press **Space** to reveal the pinyin, meaning and an example sentence.
 3. Rate how well you remembered it:
 
 | Key | Rating | Use it when |

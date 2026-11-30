@@ -7,7 +7,7 @@ import { tile } from './placement.js';
 import { todayView, progressView } from './momentum.js';
 
 const ABOUT = {
-  cards: 'Listen to each word first and recall its meaning, then reveal and rate yourself. Due reviews come first, then new words.',
+  cards: 'Read and hear each word and recall its meaning, then reveal and rate yourself. Due reviews come first, then new words.',
   listen: 'Hear each sentence before you see it. Mark whether you understood, then read it. Click any word for pinyin and meaning; HSK words you look up become cards.',
   speak: 'Shadow sentences from today. Hear it, record yourself saying it, and see how much speech recognition understood. It checks you were understood, not your tones. Recordings are saved.',
 };
@@ -81,10 +81,10 @@ function reviewCard(ctx, card) {
       1: () => rate(1), 2: () => rate(2), 3: () => rate(3), 4: () => rate(4) });
     ctx.body.replaceChildren(h('div', { class: 'card front' },
       badge(card),
-      h('button', { class: 'play huge', onclick: play, 'aria-label': 'Play word' }, '▶'),
-      h('p', { class: 'muted' }, card.new ? 'New word. Listen, guess if you can, then reveal to learn it.' : 'Listen and recall the meaning.'),
+      writeIn(card.w),
+      h('p', { class: 'muted' }, card.new ? 'New word. Guess if you can, then reveal to learn it.' : 'Recall the meaning.'),
       h('div', { class: 'row center' },
-        h('button', { class: 'small', onclick: play }, 'Replay ', kbd('R')),
+        h('button', { class: 'small', onclick: play, 'aria-label': 'Play word' }, '▶ Replay ', kbd('R')),
         h('button', { class: 'primary', onclick: reveal }, 'Show answer ', kbd('Space')))));
     play();
   });
